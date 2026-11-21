@@ -32,13 +32,13 @@ input{min-height:44px;font-size:16px;padding:0 14px;border-radius:12px;border:1.
 .top h1{font-size:28px;margin-right:auto}
 .chip{font-family:Fredoka,sans-serif;background:var(--felt2);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:18px;letter-spacing:.08em}
 .note{color:var(--mute);font-size:14px}
-.conn{background:#5a1f1f;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.conn{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:5;max-width:92vw;background:#5a1f1f;border-radius:12px;padding:8px 14px;font-size:14px}
 .conn:empty{display:none}
 /* cartes */
 .card{position:relative;aspect-ratio:5/7;border-radius:10px;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;color:#fff;
  box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 0 0 3px rgba(255,255,255,.85);user-select:none;transition:transform .15s}
-.card span{font-size:clamp(22px,6vw,40px);text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.card.sm span{font-size:15px}
+.card{container-type:inline-size}
+.card span{font-size:44cqw;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .card.c-neg{background:linear-gradient(160deg,#5a62e6,var(--neg))}
 .card.c-zero{background:linear-gradient(160deg,#7ad4f7,var(--zero))}
 .card.c-low{background:linear-gradient(160deg,#6fd27f,var(--low))}
@@ -60,7 +60,6 @@ input{min-height:44px;font-size:16px;padding:0 14px;border-radius:12px;border:1.
 .hero p{max-width:34em;color:var(--mute);margin:10px 0 18px}
 .fan{position:relative;height:260px}
 .fan .card{position:absolute;width:120px;left:50%;bottom:10px;transform-origin:50% 120%}
-.fan .card span{font-size:46px}
 .panel{background:rgba(29,14,36,.7);border:1.5px solid var(--line);border-radius:16px;padding:18px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>input{flex:1 1 180px;width:auto}
@@ -72,7 +71,40 @@ input{min-height:44px;font-size:16px;padding:0 14px;border-radius:12px;border:1.
 details{margin-top:18px}
 summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 details ul{color:var(--mute);padding-left:20px}
-/* table */
+/* table en cours de manche : tout tient dans un écran */
+.game.live{height:100svh;display:flex;flex-direction:column;gap:8px;max-width:620px;margin:0 auto;padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.gtop{display:flex;align-items:center;gap:8px;flex:none}
+.gtop .logo{font-family:Fredoka,sans-serif;font-size:22px;font-weight:700;margin-right:auto}
+.gtop .chip{font-size:15px;padding:4px 10px}
+.gtop .note{white-space:nowrap}
+@media(max-width:380px){.gtop .note{display:none}}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+.strip{display:flex;gap:8px;overflow-x:auto;flex:none;padding-bottom:2px}
+.mini{flex:none;width:100px;background:rgba(29,14,36,.6);border-radius:10px;padding:5px 6px 6px;border:1.5px solid var(--line)}
+.mini.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.mini .nm{font-size:12px;font-weight:800;display:flex;justify-content:space-between;gap:4px;margin-bottom:3px}
+.mini .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .grid{gap:2px;max-width:none}
+.card.xs{border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.card.xs.back{background:repeating-linear-gradient(45deg,var(--acc) 0 3px,#ff8c70 3px 6px)}
+.card.xs.back::after{display:none}
+.card.xs.gone{border-width:1px}
+.tablezone{display:flex;justify-content:center;align-items:flex-end;gap:14px;flex:none}
+.tablezone .pile{width:min(84px,10svh,22vw);text-align:center;font-size:12px;color:var(--mute);line-height:1.2}
+.tablezone .pile .card{margin-bottom:4px}
+.tablezone .arrow{align-self:center;font-family:Fredoka,sans-serif;font-size:22px;color:var(--gold)}
+.tablezone .held{color:var(--gold);font-weight:800}
+.hint{flex:none;border-radius:14px;padding:8px 12px;background:var(--felt);border:1.5px solid var(--line)}
+.hint.me{background:var(--gold);color:#2a1533;border-color:var(--gold)}
+.hint b{font-family:Fredoka,sans-serif;font-size:clamp(17px,4.8vw,21px);font-weight:700;display:block;line-height:1.15}
+.hint .s{display:block;font-size:13px;opacity:.85;margin-top:2px}
+.hint .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.hint.me .acts button{background:#2a1533;color:#fff;min-height:40px}
+.hint.me .acts button.alt{background:transparent;color:#2a1533;border:2px solid #2a1533}
+.live .mine{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:8px 10px;container-type:size}
+.live .mine h3{font-size:15px;margin-bottom:6px}
+.live .mine .grid{gap:6px;max-width:none;width:min(100%,calc((100cqh - 42px) * .95 + 18px));margin:auto}
+
 .status{background:var(--felt);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line)}
 .status h2{font-size:clamp(20px,3.2vw,26px);margin-right:auto;text-wrap:balance}
 .status .sub{width:100%;color:var(--mute);font-size:14px;margin-top:-4px}
@@ -99,14 +131,12 @@ tfoot td{font-weight:800;font-family:Fredoka,sans-serif;font-size:18px}
 .players{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .players span{background:var(--felt2);border-radius:999px;padding:6px 12px}
 @media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}.piles{margin:0 auto}}
-@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr);gap:8px}.fan{height:200px;order:-1}.fan .card{width:90px}.fan .card span{font-size:34px}.lobbygrid{grid-template-columns:minmax(0,1fr)}.top h1{font-size:24px}.opps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr);gap:8px}.fan{height:200px;order:-1}.fan .card{width:90px}.lobbygrid{grid-template-columns:minmax(0,1fr)}.top h1{font-size:24px}.opps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<div class="wrap">
- <div class="conn" id="conn"></div>
- <div id="app"><p class="note">Chargement de la table…</p></div>
-</div>
+<div class="conn" id="conn"></div>
+<div id="app"><p class="note">Chargement de la table…</p></div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -261,7 +291,7 @@ async function endRound(myGrid,discard,finisher){const g=game,scores={},grids={}
 
 
 /* ---------- rendu ---------- */
-function cardHTML(c,opts={}){const sm=opts.sm?' sm':'';const hot=opts.hot?' hot':'';const at=opts.i!==undefined?` data-i="${opts.i}" tabindex="${opts.hot?0:-1}" role="button" aria-label="${c&&c.up&&!c.gone?'Carte '+c.v:'Carte cachée'}"`:'';
+function cardHTML(c,opts={}){const sm=(opts.sm?' sm':'')+(opts.xs?' xs':'');const hot=opts.hot?' hot':'';const at=opts.i!==undefined?` data-i="${opts.i}" tabindex="${opts.hot?0:-1}" role="button" aria-label="${c&&c.up&&!c.gone?'Carte '+c.v:'Carte cachée'}"`:'';
  if(!c)return `<div class="card empty${sm}"></div>`;
  if(c.gone)return `<div class="card gone${sm}"></div>`;
  if(!c.up)return `<div class="card back${sm}${hot}"${at}></div>`;
@@ -285,40 +315,53 @@ function renderLobby(){
  <li>La partie s’arrête quand quelqu’un atteint 100 points : le plus petit total gagne.</li></ul></details>`}
 function ago(t){const m=Math.round((Date.now()-(t||0))/60000);return m<1?'à l’instant':m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
 
-function statusText(g){const cur=g.order?.[g.turn];const mineGrid=players[me]?.grid;const playing=(g.order||[]).includes(me);
- if(g.status==='lobby')return g.host===me?['Invite tes amis avec le code '+g.code,'Envoie-leur le lien (bouton Copier le lien) ou le code. Lance quand tout le monde est là (2 à 8 joueurs). Garde cette page ouverte : c’est toi qui héberges la partie.']:['En attente du lancement','L’hôte ('+nameOf(g.host)+') démarre la partie.'];
- if(g.status==='reveal')return playing&&upCount(mineGrid)<2?['Retourne 2 cartes de ta grille','Le plus gros total visible commencera.']:['En attente des autres…','Chacun retourne 2 cartes.'];
- const last=g.finisher&&g.status==='play'?'Dernier tour ! '+nameOf(g.finisher)+' a tout retourné.':'';
- if(g.status==='play'){if(cur===me){if(g.mustFlip)return['Retourne une carte cachée',last];if(g.drawnFrom==='deck')return['Échange-la, ou jette-la sur la défausse',last||'Touche une carte de ta grille pour échanger.'];if(g.drawnFrom==='discard')return['Échange-la avec une carte de ta grille',last];return['À toi ! Pioche ou prends la défausse',last||g.msg||'']}
-  return['Au tour de '+nameOf(cur),[last,g.msg].filter(Boolean).join(' · ')]}
- const ranks=[...g.order].sort((a,b)=>(g.totals[a]||0)-(g.totals[b]||0));
- if(g.status==='over')return[nameOf(ranks[0])+' gagne avec '+(g.totals[ranks[0]]||0)+' points','Partie terminée après '+g.round+' manches.'];
- return['Manche '+g.round+' terminée',(g.doubled?nameOf(g.doubled)+' a fini sans avoir le plus petit score : points doublés. ':'')+(g.host===me?'Lance la suivante quand vous êtes prêts.':'L’hôte lance la manche suivante.')]}
+function miniHTML(g,id){const gr=players[id]?.grid||[];const t=g.status==='play'&&g.order[g.turn]===id;
+ return `<div class="mini${t?' turn':''}"><div class="nm"><span>${esc(nameOf(id))}</span><span>${g.status==='reveal'?upCount(gr)+'/2':visSum(gr)}</span></div><div class="grid">${gr.map(c=>cardHTML(c,{sm:true,xs:true})).join('')}</div></div>`}
+function scoreTable(g){return (g.history||[]).length?`<div class="scores"><h3 style="margin-bottom:8px">Scores</h3><table><thead><tr><th>Manche</th>${g.order.map(id=>`<th>${esc(nameOf(id))}</th>`).join('')}</tr></thead><tbody>${g.history.map((r,k)=>`<tr><td>${k+1}</td>${g.order.map(id=>`<td class="${g.doubled===id&&k===g.history.length-1?'dbl':''}">${r[id]??''}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${g.order.map(id=>`<td>${g.totals?.[id]||0}</td>`).join('')}</tr></tfoot></table></div>`:''}
 
-function renderGame(){const g=game;if(!g)return `<div class="top"><h1>Douze</h1><button class="ghost" id="leave">Retour</button></div><p class="note">${gameId?'Chargement de la partie '+esc(gameId)+'… (ou elle n’existe plus)':''}</p>`;
- const [h,sub]=statusText(g);const isHost=g.host===me;const playing=(g.order||[]).includes(me);
- let action='';
- if(g.status==='lobby'&&isHost)action=`<button id="start" ${Object.keys(players).length<2?'disabled':''}>Lancer la partie</button>`;
- if(g.status==='roundEnd'&&isHost)action=`<button id="start">Manche suivante</button>`;
- if(g.status==='over'&&isHost)action=`<button id="again">Revanche</button>`;
- let body='';
- if(g.status==='lobby'){body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host?' · hôte':''}${p.id===me?' (toi)':''}</span>`).join('')}</div>`}
- else{const my=playing?players[me]?.grid:null,turn=myTurn();
-  const hotDeck=turn&&g.drawn===null&&!g.mustFlip,hotDisc=turn&&((g.drawn===null&&!g.mustFlip&&g.discard.length)||(g.drawnFrom==='deck'&&g.drawn!==null));
-  const top=g.discard.length?{v:g.discard[g.discard.length-1],up:true}:null;
-  const piles=`<div class="piles"><div class="pile"><div id="deck">${cardHTML({up:false},{hot:hotDeck,i:-1})}</div>Pioche · ${g.deck.length}</div>
-   <div class="pile">${g.drawn!==null?cardHTML({v:g.drawn,up:true}):cardHTML(null)}${g.drawn!==null?(g.order[g.turn]===me?'Ta carte':'Main de '+esc(nameOf(g.order[g.turn]))):'Main'}</div>
-   <div class="pile"><div id="disc">${top?cardHTML(top,{hot:hotDisc,i:-2}):cardHTML(null)}</div>Défausse</div></div>`;
-  const canPick=i=>{const c=my?.[i];if(!c||c.gone)return false;if(g.status==='reveal')return !c.up&&upCount(my)<2;if(!turn)return false;if(g.drawn!==null)return true;return g.mustFlip&&!c.up};
-  const mine=playing?`<div class="mine${g.status==='play'&&g.order[g.turn]===me?' turn':''}"><h3><span>Ta grille</span><span>${visSum(my)} visibles${g.totals?.[me]!=null?' · total '+g.totals[me]:''}</span></h3><div class="grid" id="mygrid">${(my||[]).map((c,i)=>cardHTML(c,{hot:canPick(i),i})).join('')}</div></div>`:'<div class="mine"><h3>Tu regardes cette partie</h3><p class="note">Elle a commencé sans toi. Tu pourras rejoindre la prochaine.</p></div>';
-  body=`<div class="board"><div>${piles}</div>${mine}</div>
-  <div class="opps">${g.order.filter(id=>id!==me).map(id=>{const gr=players[id]?.grid||[];return `<div class="opp${g.status==='play'&&g.order[g.turn]===id?' turn':''}"><h3><span>${esc(nameOf(id))}</span><span>${visSum(gr)}</span></h3><div class="grid">${gr.map(c=>cardHTML(c,{sm:true})).join('')}</div><p class="note" style="margin:6px 0 0">Total ${g.totals?.[id]||0}${g.status==='reveal'?' · '+upCount(gr)+'/2 retournées':''}</p></div>`}).join('')}</div>
-  ${(g.history||[]).length?`<div class="scores"><h3 style="margin-bottom:8px">Scores</h3><table><thead><tr><th>Manche</th>${g.order.map(id=>`<th>${esc(nameOf(id))}</th>`).join('')}</tr></thead><tbody>${g.history.map((r,k)=>`<tr><td>${k+1}</td>${g.order.map(id=>`<td class="${g.doubled===id&&k===g.history.length-1?'dbl':''}">${r[id]??''}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${g.order.map(id=>`<td>${g.totals?.[id]||0}</td>`).join('')}</tr></tfoot></table></div>`:''}`}
- return `<div class="top"><h1>Douze</h1><span class="chip" title="Code de la partie">${esc(g.code)}</span>${g.status!=='lobby'?`<span class="note">Manche ${g.round}</span>`:''}<button class="ghost" id="share">Copier le lien</button><button class="ghost" id="leave">Quitter</button></div>
- <div class="status"><h2>${esc(h)}</h2>${action}${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${body}`}
+function renderLive(g){const playing=g.order.includes(me),turn=myTurn(),my=playing?players[me]?.grid||[]:[];const cur=g.order[g.turn];
+ const top=g.discard.length?g.discard[g.discard.length-1]:null;
+ const drawPhase=turn&&g.drawn===null&&!g.mustFlip;
+ const hotDeck=drawPhase,hotDisc=(drawPhase&&top!==null)||(turn&&g.drawnFrom==='deck'&&g.drawn!==null);
+ let h='',sub='',acts='',mine=false;
+ const last=g.finisher?'Dernier tour : '+nameOf(g.finisher)+' a tout retourné !':'';
+ if(g.status==='reveal'){const left=2-upCount(my);
+  if(playing&&left>0){mine=true;h=left===2?'Retourne 2 cartes de ta grille':'Encore 1 carte à retourner';sub='Touche des cartes cachées. Le plus gros total commencera.'}
+  else{h='En attente des autres…';sub='Chacun retourne 2 cartes.'}}
+ else if(turn){mine=true;
+  if(g.mustFlip){h='Retourne une de tes cartes cachées';sub=last||'Touche une carte cachée de ta grille.'}
+  else if(g.drawnFrom==='deck'){h='Tu as pioché un '+g.drawn;sub='Touche une carte de ta grille pour la remplacer, ou jette ce '+g.drawn+'.';acts=`<button id="bthrow" class="alt">Jeter le ${g.drawn} et retourner une carte</button>`}
+  else if(g.drawnFrom==='discard'){h='Place ton '+g.drawn;sub='Touche la carte de ta grille à remplacer.'}
+  else{h='À toi de jouer !';sub=last||'Pioche une carte inconnue, ou prends celle de la défausse.';acts=`<button id="bdeck">Piocher</button>${top!==null?`<button id="bdisc" class="alt">Prendre le ${top}</button>`:''}`}}
+ else{h='Au tour de '+nameOf(cur);sub=[last,g.msg].filter(Boolean).join(' · ')}
+ const canPick=i=>{const c=my[i];if(!c||c.gone)return false;if(g.status==='reveal')return !c.up&&upCount(my)<2;if(!turn)return false;if(g.drawn!==null)return true;return g.mustFlip&&!c.up};
+ const held=g.drawn!==null?`<span class="arrow">→</span><div class="pile">${cardHTML({v:g.drawn,up:true})}<span class="held">${cur===me?'Ta carte':esc(nameOf(cur))}</span></div>`:'';
+ return `<div class="game live">
+ <div class="gtop"><span class="logo">Douze</span><span class="note">Manche ${g.round}</span><span class="chip">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button><button class="ghost sm" id="leave">Quitter</button></div>
+ <div class="strip">${g.order.filter(id=>id!==me).map(id=>miniHTML(g,id)).join('')}</div>
+ <div class="tablezone"><div class="pile"><div id="deck">${cardHTML({up:false},{hot:hotDeck,i:-1})}</div>Pioche</div><div class="pile"><div id="disc">${top!==null?cardHTML({v:top,up:true},{hot:hotDisc,i:-2}):cardHTML(null)}</div>Défausse</div>${held}</div>
+ <div class="hint${mine?' me':''}"><b>${esc(h)}</b>${sub?`<span class="s">${esc(sub)}</span>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>
+ ${playing?`<div class="mine${turn?' turn':''}"><h3><span>Toi</span><span>score visible ${visSum(my)}${g.totals?.[me]?' · total '+g.totals[me]:''}</span></h3><div class="grid" id="mygrid">${my.map((c,i)=>cardHTML(c,{hot:canPick(i),i})).join('')}</div></div>`:'<div class="hint"><b>Tu regardes cette partie</b><span class="s">Elle a commencé sans toi.</span></div>'}
+ </div>`}
+
+function renderGame(){const g=game;if(!g)return `<div class="wrap"><div class="top"><h1>Douze</h1><button class="ghost" id="leave">Retour</button></div><p class="note">${gameId?'Chargement de la partie '+esc(gameId)+'… (ou elle n’existe plus)':''}</p></div>`;
+ if(g.status==='reveal'||g.status==='play')return renderLive(g);
+ const isHost=g.host===me;let h,sub,action='',body='';
+ if(g.status==='lobby'){const n=Object.keys(players).length;
+  h=isHost?'Invite tes amis':'En attente du lancement';
+  sub=isHost?'Touche « Copier le lien » et envoie-le (ou donne le code '+g.code+'). Lance quand tout le monde est là. Garde cette page ouverte : c’est toi qui héberges la partie.':nameOf(g.host)+' lance la partie quand tout le monde est là.';
+  if(isHost)action=`<button id="start" ${n<2?'disabled':''}>${n<2?'En attente de joueurs…':'Lancer la partie ('+n+' joueurs)'}</button>`;
+  body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host?' · hôte':''}${p.id===me?' (toi)':''}</span>`).join('')}</div>`}
+ else{const ranks=[...g.order].sort((a,b)=>(g.totals[a]||0)-(g.totals[b]||0));
+  if(g.status==='over'){h=nameOf(ranks[0])+' gagne avec '+(g.totals[ranks[0]]||0)+' points !';sub='Partie terminée en '+g.round+' manches.';if(isHost)action=`<button id="again">Revanche</button>`}
+  else{h='Fin de la manche '+g.round;sub=(g.doubled?nameOf(g.doubled)+' a fini sans avoir le plus petit score : ses points sont doublés. ':'')+(isHost?'Lance la suivante quand vous êtes prêts.':nameOf(g.host)+' lance la manche suivante.');if(isHost)action=`<button id="start">Manche suivante</button>`}
+  const last=(g.history||[]).at(-1)||{};
+  body=scoreTable(g)+`<div class="opps">${g.order.map(id=>`<div class="opp"><h3><span>${esc(nameOf(id))}${id===me?' (toi)':''}</span><span>${last[id]??''}</span></h3><div class="grid">${(players[id]?.grid||[]).map(c=>cardHTML(c,{sm:true})).join('')}</div></div>`).join('')}</div>`}
+ return `<div class="wrap"><div class="top"><h1>Douze</h1><span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost" id="share">Copier le lien</button><button class="ghost" id="leave">Quitter</button></div>
+ <div class="status"><h2>${esc(h)}</h2>${action}${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${body}</div>`}
 
 function render(){const f=document.activeElement?.id;const app=$('#app');
- if(gameId)app.innerHTML=renderGame();else{const nv=$('#name')?.value,cv=$('#code')?.value;app.innerHTML=renderLobby();if(nv!=null)$('#name').value=nv;if(cv!=null)$('#code').value=cv}
+ if(gameId)app.innerHTML=renderGame();else{const nv=$('#name')?.value,cv=$('#code')?.value;app.innerHTML='<div class="wrap">'+renderLobby()+'</div>';if(nv!=null)$('#name').value=nv;if(cv!=null)$('#code').value=cv}
  if(f&&document.getElementById(f))document.getElementById(f).focus()}
 
 $('#app').addEventListener('click',e=>{const t=e.target.closest('button,[data-i]');if(!t)return;
@@ -330,6 +373,8 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('button,[data-i]
  if(t.id==='leave')return leave();
  if(t.id==='start')return startRound(false);
  if(t.id==='again')return startRound(true);
+ if(t.id==='bdeck')return clickDeck();
+ if(t.id==='bdisc'||t.id==='bthrow')return clickDiscard();
  if(t.dataset.i!==undefined){const i=+t.dataset.i;if(i===-1)return clickDeck();if(i===-2)return clickDiscard();if(t.closest('#mygrid'))return clickCell(i)}});
 $('#app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.i!==undefined){e.preventDefault();e.target.click()}if(e.key==='Enter'&&e.target.id==='code')joinGame(e.target.value)});
 $('#app').addEventListener('change',e=>{if(e.target.id==='name')saveName()});
