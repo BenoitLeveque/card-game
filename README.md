@@ -11,9 +11,9 @@ Jeu de cartes multijoueur dans le navigateur, inspiré des jeux « à la plus pe
 ## Fonctionnement technique
 
 - Un seul fichier `index.html`, sans build ni serveur.
-- Les joueurs communiquent en pair-à-pair (WebRTC) via [PeerJS](https://peerjs.com/) ; le serveur public PeerJS ne sert qu'à la mise en relation.
-- Le créateur de la partie **héberge** l'état du jeu dans son navigateur : il doit garder la page ouverte. S'il recharge la page, la partie reprend (état sauvegardé en localStorage) et les autres se reconnectent automatiquement.
-- Seuls des serveurs STUN sont configurés : sur certains réseaux très restrictifs (certains réseaux d'entreprise ou 4G), la connexion directe peut échouer. Ajouter un serveur TURN dans la constante `ICE` règle ce cas.
+- Les messages transitent par un relais MQTT public ([broker.emqx.io](https://www.emqx.com/en/mqtt/public-mqtt5-broker), WebSocket sécurisé, port 8084) : aucun problème de NAT ou de pare-feu, ça marche en 4G.
+- Le créateur de la partie **héberge** l'état du jeu dans son navigateur : il doit garder la page ouverte. S'il la recharge, la partie reprend (état sauvegardé en localStorage) ; les autres voient un message pendant son absence.
+- Le relais est public et sans authentification : n'importe qui connaissant le code pourrait lire l'état de la partie. Suffisant pour jouer entre amis ; pour plus, remplacer `BROKER` par un broker privé (EMQX Cloud Serverless a une offre gratuite).
 
 ## Règles
 
