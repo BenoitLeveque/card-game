@@ -72,7 +72,7 @@ details{margin-top:18px}
 summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 details ul{color:var(--mute);padding-left:20px}
 /* table en cours de manche : tout tient dans un écran */
-.game.live{height:100svh;display:flex;flex-direction:column;gap:8px;max-width:620px;margin:0 auto;padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.game.live{height:var(--vh,100svh);display:flex;flex-direction:column;gap:8px;max-width:620px;margin:0 auto;padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .gtop{display:flex;align-items:center;gap:8px;flex:none}
 .gtop .logo{font-family:Fredoka,sans-serif;font-size:22px;font-weight:700;margin-right:auto}
 .gtop .chip{font-size:15px;padding:4px 10px}
@@ -410,6 +410,9 @@ function demoStore(sc,n){let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/
   msg:{autre:'Alice prend le 3 de la défausse',dernier:'Alice retourne un 4'}[sc]||''};
  return st}
 if(DEMO){me='me';myName='Moi';ready=true;
+ {const q=new URLSearchParams(location.search),W=+q.get('w'),H=+q.get('h');
+  /* viewport fixé : Safari iOS agrandit les iframes à leur contenu, on impose donc la taille de l'écran simulé */
+  if(W&&H){const st=document.createElement('style');st.textContent=`:root{--vh:${H}px}html{width:${W}px;height:${H}px;overflow:hidden}body{width:${W}px;height:${H}px;overflow:auto;-webkit-overflow-scrolling:touch}`;document.head.appendChild(st)}}
  if(DEMO!=='accueil'){Net.hostCode='DEMO';Net.store=demoStore(DEMO,+new URLSearchParams(location.search).get('n'));openGame('DEMO')}
  render()}
 else{

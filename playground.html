@@ -37,9 +37,18 @@ input[type=range]{accent-color:var(--gold);width:140px}
 .cap a{color:var(--gold);text-decoration:none}
 .frame{position:relative;overflow:hidden;border-radius:22px;border:6px solid #0d0611;background:#0d0611;box-shadow:0 18px 40px rgba(0,0,0,.45)}
 .frame.wide{border-radius:12px}
-.frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#2a1533}
+.frame .vp{position:absolute;top:0;left:0;overflow:hidden;transform-origin:0 0}
+.frame iframe{display:block;border:0;background:#2a1533}
 .empty{padding:40px;color:var(--mute)}
-@media(max-width:600px){.row>.lab{width:100%}}
+@media(max-width:700px){
+.bar{position:static;padding:12px 16px}
+h1{font-size:24px}
+.head .note{display:none}
+.row>.lab{width:100%}
+#modes,#scenes,#devs{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chip{flex:none;white-space:nowrap}
+.stage{justify-content:center;padding:18px 16px 48px}
+.cap{min-width:0}}
 </style>
 </head>
 <body>
@@ -60,7 +69,7 @@ input[type=range]{accent-color:var(--gold);width:140px}
 const $=s=>document.querySelector(s);
 const SCENES=[['accueil','Accueil'],['salon','Salon'],['reveal','Retourner 2 cartes'],['tour','Ton tour'],['pioche','Carte piochée'],['defausse','Carte de la défausse'],['retourne','Retourner une carte'],['autre','Tour d’un autre'],['dernier','Dernier tour'],['fin-manche','Fin de manche'],['fin-partie','Fin de partie']];
 const DEVICES=[['se1','iPhone SE (1re gén.)',320,568],['android','Android compact',360,640],['se','iPhone SE',375,667],['pixel','Pixel 8',412,915],['ip15','iPhone 15',393,852],['max','iPhone 15 Pro Max',430,932],['land','Téléphone paysage',852,393],['ipad','iPad mini',768,1024],['laptop','Portable',1280,800],['custom','Sur mesure',0,0]];
-const st={mode:'devices',scene:'tour',devs:new Set(['android','se','ip15','max']),dev:'ip15',n:4,h:560};
+const st={mode:'devices',scene:'tour',devs:new Set(['android','se','ip15','max']),dev:'ip15',n:4,h:innerWidth<=700?520:560};
 try{Object.assign(st,JSON.parse(localStorage.getItem('douze-pg')||'{}'));st.devs=new Set(st.devs)}catch(e){st.devs=new Set(['android','se','ip15','max'])}
 const save=()=>{try{localStorage.setItem('douze-pg',JSON.stringify({...st,devs:[...st.devs]}))}catch(e){}};
 const chip=(id,label,on,attr)=>`<button class="chip" data-${attr}="${id}" aria-pressed="${on}">${label}</button>`;
@@ -71,9 +80,10 @@ function bar(){
  $('#sceneRow').style.display=st.mode==='devices'?'':'none';
  $('#devs').innerHTML=DEVICES.map(d=>{const[w,h]=size(d);return chip(d[0],`${d[1]} <span class="note">${w}×${h}</span>`,st.mode==='devices'?st.devs.has(d[0]):st.dev===d[0],'dev')}).join('');
  $('#n').value=st.n;$('#nv').textContent=st.n;$('#h').value=st.h;$('#hv').textContent=st.h+' px'}
-function frame(scene,d,label){const[w,h]=size(d);const k=Math.min(1,st.h/h);const url=`./index.html?demo=${scene}&n=${st.n}`;
+const avail=()=>Math.max(200,document.documentElement.clientWidth-(innerWidth<=700?32:Math.max(32,innerWidth*.06))-12);
+function frame(scene,d,label){const[w,h]=size(d);const k=Math.min(1,st.h/h,avail()/w);const url=`./index.html?demo=${scene}&n=${st.n}&w=${w}&h=${h}`;
  return `<div class="dev"><div class="cap" style="width:${Math.round(w*k)+12}px"><span><b>${label}</b> · ${w}×${h}${k<1?' · '+Math.round(k*100)+' %':''}</span><a href="${url}" target="_blank" rel="noopener">Ouvrir</a></div>
- <div class="frame${w>h?' wide':''}" style="width:${Math.round(w*k)+12}px;height:${Math.round(h*k)+12}px"><iframe loading="lazy" title="${label} ${w}×${h}" src="${url}" style="width:${w}px;height:${h}px;transform:scale(${k})"></iframe></div></div>`}
+ <div class="frame${w>h?' wide':''}" style="width:${Math.round(w*k)+12}px;height:${Math.round(h*k)+12}px"><div class="vp" style="width:${w}px;height:${h}px;transform:scale(${k})"><iframe loading="lazy" scrolling="no" title="${label} ${w}×${h}" src="${url}" width="${w}" height="${h}" style="width:${w}px;height:${h}px;min-width:${w}px;max-width:${w}px;min-height:${h}px;max-height:${h}px"></iframe></div></div></div>`}
 function draw(){bar();save();let html='';
  if(st.mode==='devices'){const list=DEVICES.filter(d=>st.devs.has(d[0]));html=list.length?list.map(d=>frame(st.scene,d,d[1])).join(''):'<p class="empty">Choisis au moins un appareil.</p>'}
  else{const d=DEVICES.find(x=>x[0]===st.dev)||DEVICES[1];html=SCENES.map(([k,l])=>frame(k,d,l)).join('')}
@@ -87,6 +97,7 @@ let t=0;const later=()=>{clearTimeout(t);t=setTimeout(draw,250)};
 $('#n').addEventListener('input',e=>{st.n=+e.target.value;$('#nv').textContent=st.n;later()});
 $('#h').addEventListener('input',e=>{st.h=+e.target.value;$('#hv').textContent=st.h+' px';later()});
 ['#cw','#ch'].forEach(s=>$(s).addEventListener('input',later));
+let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWidth;later()}});
 draw();
 }
 </script>
