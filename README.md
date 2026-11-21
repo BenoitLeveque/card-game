@@ -22,3 +22,7 @@ Jeu de cartes multijoueur dans le navigateur, inspiré des jeux « à la plus pe
 - 3 cartes identiques visibles dans une colonne : la colonne est éliminée.
 - Quand un joueur a tout retourné, les autres jouent un dernier tour. S'il n'a pas strictement le plus petit score (et un score positif), ses points sont doublés.
 - Fin de partie dès qu'un joueur atteint 100 points ; le plus petit total gagne.
+
+## Playground
+
+`playground.html` affiche le jeu dans plusieurs tailles d'écran côte à côte, sur des parties d'exemple hors ligne (`index.html?demo=<scène>&n=<joueurs>`). Scènes : `accueil`, `salon`, `reveal`, `tour`, `pioche`, `defausse`, `retourne`, `autre`, `dernier`, `fin-manche`, `fin-partie`.

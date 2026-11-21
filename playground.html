@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Douze · playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE atelier : un banc d'essai sobre où le jeu reste la vedette
+   IDEA une planche de contact : chaque écran posé côte à côte dans son boîtier, à l'échelle
+   PICTURE les appareils eux-mêmes, alignés sur une même ligne de base
+   COLOUR tapis prune du jeu en fond, panneau de réglages plus sombre, accent or pour la sélection
+   TYPE Fredoka pour les titres, Nunito pour l'interface
+   LAYOUT barre de réglages collante en haut, puis rangée d'appareils qui passe à la ligne */
+:root{color-scheme:dark;--bg:#1f0f26;--panel:#2a1533;--line:#4d2f5c;--ink:#fbf2ff;--mute:#c6aed2;--gold:#ffd35c;--acc:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
+h1{font-family:Fredoka,sans-serif;font-size:28px;line-height:1.05;margin:0}
+.bar{position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1.5px solid var(--line);padding:12px max(16px,3vw);display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>.lab{color:var(--mute);font-size:13px;width:84px;flex:none}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1533}
+.chip[aria-pressed=true] .note{color:#5c3f12}
+.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=number]{width:84px;min-height:36px;font:inherit;font-size:16px;padding:0 8px;border-radius:10px;border:1.5px solid var(--line);background:#160a1b;color:var(--ink)}
+input[type=range]{accent-color:var(--gold);width:140px}
+.note{color:var(--mute);font-size:13px}
+.head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.head a{color:var(--gold)}
+.stage{display:flex;flex-wrap:wrap;gap:28px 24px;align-items:flex-end;padding:24px max(16px,3vw) 60px}
+.dev{display:flex;flex-direction:column;gap:8px}
+.cap{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);white-space:nowrap;min-width:220px}
+.cap span{overflow:hidden;text-overflow:ellipsis}
+.cap b{color:var(--ink);font-weight:800}
+.cap a{color:var(--gold);text-decoration:none}
+.frame{position:relative;overflow:hidden;border-radius:22px;border:6px solid #0d0611;background:#0d0611;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.frame.wide{border-radius:12px}
+.frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#2a1533}
+.empty{padding:40px;color:var(--mute)}
+@media(max-width:600px){.row>.lab{width:100%}}
+</style>
+</head>
+<body>
+<div class="bar">
+ <div class="head"><h1>Douze · playground</h1><span class="note">Parties d’exemple hors ligne, rendues à la taille réelle de chaque écran puis réduites pour tenir ici. Tu peux jouer ton tour dans chaque cadre.</span><a href="./">Ouvrir le jeu</a></div>
+ <div class="row"><span class="lab">Vue</span><div class="row" id="modes"></div></div>
+ <div class="row" id="sceneRow"><span class="lab">Scène</span><div class="row" id="scenes"></div></div>
+ <div class="row" id="devRow"><span class="lab">Appareils</span><div class="row" id="devs"></div></div>
+ <div class="row"><span class="lab">Réglages</span>
+  <label class="row note" for="n">Joueurs <input type="range" id="n" min="2" max="8" value="4"><b id="nv">4</b></label>
+  <label class="row note" for="h">Hauteur d’aperçu <input type="range" id="h" min="300" max="900" step="20" value="560"><b id="hv">560 px</b></label>
+  <span class="row note">Sur mesure <input type="number" id="cw" value="340" min="280" max="2000" aria-label="Largeur"> × <input type="number" id="ch" value="600" min="400" max="2000" aria-label="Hauteur"></span>
+ </div>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const SCENES=[['accueil','Accueil'],['salon','Salon'],['reveal','Retourner 2 cartes'],['tour','Ton tour'],['pioche','Carte piochée'],['defausse','Carte de la défausse'],['retourne','Retourner une carte'],['autre','Tour d’un autre'],['dernier','Dernier tour'],['fin-manche','Fin de manche'],['fin-partie','Fin de partie']];
+const DEVICES=[['se1','iPhone SE (1re gén.)',320,568],['android','Android compact',360,640],['se','iPhone SE',375,667],['pixel','Pixel 8',412,915],['ip15','iPhone 15',393,852],['max','iPhone 15 Pro Max',430,932],['land','Téléphone paysage',852,393],['ipad','iPad mini',768,1024],['laptop','Portable',1280,800],['custom','Sur mesure',0,0]];
+const st={mode:'devices',scene:'tour',devs:new Set(['android','se','ip15','max']),dev:'ip15',n:4,h:560};
+try{Object.assign(st,JSON.parse(localStorage.getItem('douze-pg')||'{}'));st.devs=new Set(st.devs)}catch(e){st.devs=new Set(['android','se','ip15','max'])}
+const save=()=>{try{localStorage.setItem('douze-pg',JSON.stringify({...st,devs:[...st.devs]}))}catch(e){}};
+const chip=(id,label,on,attr)=>`<button class="chip" data-${attr}="${id}" aria-pressed="${on}">${label}</button>`;
+const size=d=>d[0]==='custom'?[+$('#cw').value||340,+$('#ch').value||600]:[d[2],d[3]];
+function bar(){
+ $('#modes').innerHTML=chip('devices','Une scène, plusieurs écrans',st.mode==='devices','mode')+chip('scenes','Un écran, toutes les scènes',st.mode==='scenes','mode');
+ $('#scenes').innerHTML=SCENES.map(([k,l])=>chip(k,l,st.scene===k,'scene')).join('');
+ $('#sceneRow').style.display=st.mode==='devices'?'':'none';
+ $('#devs').innerHTML=DEVICES.map(d=>{const[w,h]=size(d);return chip(d[0],`${d[1]} <span class="note">${w}×${h}</span>`,st.mode==='devices'?st.devs.has(d[0]):st.dev===d[0],'dev')}).join('');
+ $('#n').value=st.n;$('#nv').textContent=st.n;$('#h').value=st.h;$('#hv').textContent=st.h+' px'}
+function frame(scene,d,label){const[w,h]=size(d);const k=Math.min(1,st.h/h);const url=`./index.html?demo=${scene}&n=${st.n}`;
+ return `<div class="dev"><div class="cap" style="width:${Math.round(w*k)+12}px"><span><b>${label}</b> · ${w}×${h}${k<1?' · '+Math.round(k*100)+' %':''}</span><a href="${url}" target="_blank" rel="noopener">Ouvrir</a></div>
+ <div class="frame${w>h?' wide':''}" style="width:${Math.round(w*k)+12}px;height:${Math.round(h*k)+12}px"><iframe loading="lazy" title="${label} ${w}×${h}" src="${url}" style="width:${w}px;height:${h}px;transform:scale(${k})"></iframe></div></div>`}
+function draw(){bar();save();let html='';
+ if(st.mode==='devices'){const list=DEVICES.filter(d=>st.devs.has(d[0]));html=list.length?list.map(d=>frame(st.scene,d,d[1])).join(''):'<p class="empty">Choisis au moins un appareil.</p>'}
+ else{const d=DEVICES.find(x=>x[0]===st.dev)||DEVICES[1];html=SCENES.map(([k,l])=>frame(k,d,l)).join('')}
+ $('#stage').innerHTML=html}
+document.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
+ if(b.dataset.mode){st.mode=b.dataset.mode}
+ else if(b.dataset.scene){st.scene=b.dataset.scene}
+ else if(b.dataset.dev){const k=b.dataset.dev;if(st.mode==='scenes')st.dev=k;else st.devs.has(k)?st.devs.delete(k):st.devs.add(k)}
+ draw()});
+let t=0;const later=()=>{clearTimeout(t);t=setTimeout(draw,250)};
+$('#n').addEventListener('input',e=>{st.n=+e.target.value;$('#nv').textContent=st.n;later()});
+$('#h').addEventListener('input',e=>{st.h=+e.target.value;$('#hv').textContent=st.h+' px';later()});
+['#cw','#ch'].forEach(s=>$(s).addEventListener('input',later));
+draw();
+}
+</script>
+</body>
+</html>

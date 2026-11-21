@@ -159,7 +159,8 @@ function listCol(path,o={}){const n=path.split('/').length;let r=Object.entries(
 function fire(s){try{s.fn(s.k==='doc'?snapDoc(s.path,Net.store[s.path]):listCol(s.path,s.o))}catch(e){console.error(e)}}
 function notify(){Net.subs.slice().forEach(fire)}
 function applyOp(op,path,data){if(op==='set')Net.store[path]=clone(data);else if(op==='update'){if(!Net.store[path])throw new Error('document absent');Net.store[path]={...Net.store[path],...clone(data)}}else if(op==='delete')delete Net.store[path]}
-function persist(){if(!Net.hostCode)return;try{localStorage.setItem('douze-host',JSON.stringify({code:Net.hostCode,store:Net.store}))}catch(e){}}
+const DEMO=new URLSearchParams(location.search).get('demo');
+function persist(){if(!Net.hostCode||DEMO)return;try{localStorage.setItem('douze-host',JSON.stringify({code:Net.hostCode,store:Net.store}))}catch(e){}}
 function broadcast(){if(Net.mq&&Net.hostCode)Net.mq.publish(T(Net.hostCode)+'/state',JSON.stringify(Net.store),{retain:true,qos:1})}
 function write(op,path,data){
  if(Net.hostCode){applyOp(op,path,data);persist();notify();broadcast();return Promise.resolve()}
@@ -349,7 +350,7 @@ function renderGame(){const g=game;if(!g)return `<div class="wrap"><div class="t
  const isHost=g.host===me;let h,sub,action='',body='';
  if(g.status==='lobby'){const n=Object.keys(players).length;
   h=isHost?'Invite tes amis':'En attente du lancement';
-  sub=isHost?'Touche « Copier le lien » et envoie-le (ou donne le code '+g.code+'). Lance quand tout le monde est là. Garde cette page ouverte : c’est toi qui héberges la partie.':nameOf(g.host)+' lance la partie quand tout le monde est là.';
+  sub=isHost?'Touche « Lien » pour copier le lien et envoie-le (ou donne le code '+g.code+'). Lance quand tout le monde est là. Garde cette page ouverte : c’est toi qui héberges la partie.':nameOf(g.host)+' lance la partie quand tout le monde est là.';
   if(isHost)action=`<button id="start" ${n<2?'disabled':''}>${n<2?'En attente de joueurs…':'Lancer la partie ('+n+' joueurs)'}</button>`;
   body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host?' · hôte':''}${p.id===me?' (toi)':''}</span>`).join('')}</div>`}
  else{const ranks=[...g.order].sort((a,b)=>(g.totals[a]||0)-(g.totals[b]||0));
@@ -357,7 +358,7 @@ function renderGame(){const g=game;if(!g)return `<div class="wrap"><div class="t
   else{h='Fin de la manche '+g.round;sub=(g.doubled?nameOf(g.doubled)+' a fini sans avoir le plus petit score : ses points sont doublés. ':'')+(isHost?'Lance la suivante quand vous êtes prêts.':nameOf(g.host)+' lance la manche suivante.');if(isHost)action=`<button id="start">Manche suivante</button>`}
   const last=(g.history||[]).at(-1)||{};
   body=scoreTable(g)+`<div class="opps">${g.order.map(id=>`<div class="opp"><h3><span>${esc(nameOf(id))}${id===me?' (toi)':''}</span><span>${last[id]??''}</span></h3><div class="grid">${(players[id]?.grid||[]).map(c=>cardHTML(c,{sm:true})).join('')}</div></div>`).join('')}</div>`}
- return `<div class="wrap"><div class="top"><h1>Douze</h1><span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost" id="share">Copier le lien</button><button class="ghost" id="leave">Quitter</button></div>
+ return `<div class="wrap"><div class="gtop" style="margin-bottom:12px"><span class="logo">Douze</span><span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button><button class="ghost sm" id="leave">Quitter</button></div>
  <div class="status"><h2>${esc(h)}</h2>${action}${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${body}</div>`}
 
 function render(){const f=document.activeElement?.id;const app=$('#app');
@@ -381,11 +382,43 @@ $('#app').addEventListener('change',e=>{if(e.target.id==='name')saveName()});
 
 function resumeHost(){act(async()=>{const h=JSON.parse(localStorage.getItem('douze-host'));await hostGame(h.code,h.store);openGame(h.code)})}
 try{me=localStorage.getItem('douze-id');if(!me){me='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('douze-id',me)}}catch(e){me='p'+Math.random().toString(36).slice(2,10)}
+/* ---------- mode démo (?demo=scene&n=joueurs) : parties d'exemple hors ligne, pour le playground ---------- */
+function demoStore(sc,n){let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const deck=FULL.slice();for(let i=deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ const names=['Moi','Alice','Bob','Cha','Dana','Élie','Fanny','Gus'],all=['me','alice','bob','cha','dana','elie','fanny','gus'];
+ const k=Math.max(2,Math.min(8,n||4)),ids=all.slice(0,k);
+ const status={salon:'lobby',reveal:'reveal','fin-manche':'roundEnd','fin-partie':'over'}[sc]||'play';
+ const upP={tour:.3,pioche:.3,defausse:.3,retourne:.3,autre:.4,dernier:.7}[sc]??(status==='play'?.3:1);
+ const done=status==='roundEnd'||status==='over',st={};
+ ids.forEach((id,x)=>{let grid=[];
+  if(status!=='lobby'){grid=deck.splice(-12).map(v=>({v,up:status==='reveal'?false:rnd()<upP,gone:false}));
+   if(status==='reveal'&&id!=='me'&&x%2)grid[0].up=grid[6].up=true;
+   if(id==='me'&&status==='play')grid[0].up=grid[5].up=true;
+   if(sc==='dernier'&&id==='alice')grid.forEach(c=>c.up=true);
+   if(id==='bob'&&status!=='reveal'){[1,5,9].forEach(i=>grid[i]={v:7,up:true,gone:true})}
+   if(done)grid.forEach(c=>c.up=true)}
+  st['games/DEMO/players/'+id]={name:names[x],joinedAt:x,grid,round:3}});
+ const history=[];const prev=status==='over'?4:2;
+ for(let r=0;r<prev;r++){const row={};ids.forEach(id=>row[id]=Math.floor(rnd()*(status==='over'?40:30))-2);history.push(row)}
+ if(done){const row={};ids.forEach(id=>row[id]=st['games/DEMO/players/'+id].grid.filter(c=>!c.gone).reduce((a,c)=>a+c.v,0));if(status==='roundEnd')row.alice*=2;history.push(row)}
+ const totals={};ids.forEach(id=>totals[id]=history.reduce((a,r)=>a+r[id],0));
+ if(status==='over'&&Math.max(...Object.values(totals))<100)totals.bob=100+Math.floor(rnd()*20);
+ const turn=sc==='autre'||sc==='dernier'?1:0;
+ const drawn={pioche:8,defausse:2,autre:3}[sc]??null,drawnFrom={pioche:'deck',defausse:'discard',autre:'discard'}[sc]||null;
+ st['games/DEMO']={code:'DEMO',host:'me',status,createdAt:0,round:status==='lobby'?0:history.length+(done?0:1),order:status==='lobby'?[]:ids,turn,deck:deck.slice(0,90),discard:[deck.pop(),deck.pop()],
+  drawn,drawnFrom,mustFlip:sc==='retourne',finisher:sc==='dernier'||done?'alice':null,starter:null,doubled:status==='roundEnd'?'alice':null,totals,history,
+  msg:{autre:'Alice prend le 3 de la défausse',dernier:'Alice retourne un 4'}[sc]||''};
+ return st}
+if(DEMO){me='me';myName='Moi';ready=true;
+ if(DEMO!=='accueil'){Net.hostCode='DEMO';Net.store=demoStore(DEMO,+new URLSearchParams(location.search).get('n'));openGame('DEMO')}
+ render()}
+else{
 if(typeof mqtt==='undefined'){setConn('Impossible de charger la bibliothèque réseau. Vérifie ta connexion.')}else ready=true;
 render();
 if(ready){const h=(location.hash||'').slice(1).toUpperCase();
  if(/^[A-Z]{4}$/.test(h)){let mine=null;try{mine=JSON.parse(localStorage.getItem('douze-host')||'null')}catch(e){}
   if(mine?.code===h)resumeHost();else if(myName)joinGame(h);else{$('#code').value=h;toast('Choisis un pseudo puis touche Rejoindre')}}}
+}
 }
 </script>
 </body>
