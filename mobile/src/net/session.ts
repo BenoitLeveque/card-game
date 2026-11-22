@@ -21,6 +21,9 @@ export interface MqttLike {
   subscribe(t: string | string[], o?: { qos: 0 | 1 }): unknown;
   publish(t: string, payload: string, o?: { qos?: 0 | 1; retain?: boolean }): unknown;
   end(force?: boolean): unknown;
+  /** Présents sur mqtt.js ; optionnels pour les tests. */
+  connected?: boolean;
+  reconnect?(): unknown;
 }
 export type Connect = (url: string, opts: Record<string, unknown>) => MqttLike;
 
@@ -63,14 +66,22 @@ export class Session {
       let done = false;
       const c = this.connect(BROKER, {
         clientId: 'douze_' + this.me + '_' + Math.random().toString(36).slice(2, 6),
-        clean: true, reconnectPeriod: 2000, connectTimeout: 10000, ...(will ? { will } : {}),
+        // keepalive court : une connexion coupée pendant la mise en veille est détectée en ~20 s.
+        clean: true, reconnectPeriod: 2000, connectTimeout: 10000, keepalive: 15, ...(will ? { will } : {}),
       });
       const fail = (m: string) => { if (done) return; done = true; try { c.end(true); } catch { /* rien */ } rej(new Error(m)); };
       c.on('connect', () => { if (!done) { done = true; res(c); } else if (this.mq === c) this.emit({ connected: true, error: null }); });
       c.on('offline', () => { if (done && this.mq === c) this.emit({ connected: false }); });
       c.on('error', (e: Error) => fail('Serveur de jeu injoignable (' + (e?.message || 'erreur') + ')'));
-      setTimeout(() => fail('Serveur de jeu injoignable : vérifie ta connexion internet.'), 12000);
+      const to = setTimeout(() => fail('Serveur de jeu injoignable : vérifie ta connexion internet.'), 12000);
+      c.on('connect', () => clearTimeout(to));
     });
+  }
+
+  /** L'appli revient au premier plan : relance tout de suite la connexion si elle est tombée. */
+  wake() {
+    const c = this.mq;
+    if (c && c.connected === false && c.reconnect) { try { c.reconnect(); } catch { /* mqtt.js réessaiera seul */ } }
   }
 
   close() {
@@ -166,9 +177,9 @@ export class Session {
       if (!c) throw new Error('pas connecté à la partie');
       const id = ++this.seq;
       await new Promise<void>((res, rej) => {
-        this.wait.set(id, { res, rej });
+        const to = setTimeout(() => { if (this.wait.delete(id)) rej(new Error('l’hôte ne répond pas (a-t-il quitté ?)')); }, 8000);
+        this.wait.set(id, { res: () => { clearTimeout(to); res(); }, rej: e => { clearTimeout(to); rej(e); } });
         c.publish(topic(code) + '/op', JSON.stringify({ id, from: this.me, ...o }), { qos: 1 });
-        setTimeout(() => { if (this.wait.has(id)) { this.wait.delete(id); rej(new Error('l’hôte ne répond pas (a-t-il quitté ?)')); } }, 8000);
       });
       // L'hôte a accepté : on applique tout de suite en local, sans attendre le prochain état diffusé,
       // pour que l'action suivante (ex. deuxième carte retournée) parte d'un état à jour.

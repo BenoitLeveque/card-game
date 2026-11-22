@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Alert, BackHandler, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { useKeepAwake } from 'expo-keep-awake';
 import * as R from '../game/rules';
 import type { Session, SessionState } from '../net/session';
 import { Card } from '../ui/Card';
@@ -21,18 +22,41 @@ export function GameScreen({ session, state, me, myName, onLeave, toast }: Props
   const advancing = useRef(false);
 
   const ctx: R.Ctx | null = game ? { game, players, me, myName } : null;
+  const isHost = state.role === 'host';
+
+  // L'écran ne doit pas s'éteindre pendant une partie : en veille, l'hôte ne peut plus héberger.
+  useKeepAwake();
+
+  // Quitter par erreur coupe la partie pour tout le monde si on est l'hôte : on demande confirmation.
+  const confirmLeave = () => {
+    const live = game && game.status !== 'over';
+    if (!live) { onLeave(); return; }
+    Alert.alert(
+      'Quitter la partie ?',
+      isHost
+        ? 'Tu héberges cette partie : les autres joueurs seront bloqués jusqu’à ce que tu la reprennes depuis l’accueil.'
+        : 'Tu pourras la rejoindre à nouveau avec le code ' + code + '.',
+      [{ text: 'Rester', style: 'cancel' }, { text: 'Quitter', style: 'destructive', onPress: onLeave }],
+    );
+  };
+  const leaveRef = useRef(confirmLeave);
+  leaveRef.current = confirmLeave;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { leaveRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
 
   const run = async (ops: R.Op[]) => {
     if (busy.current || !ops.length) return;
     busy.current = true;
     try { await session.write(ops); Haptics.selectionAsync().catch(() => {}); }
     catch (e) { toast('Action impossible : ' + (e as Error).message); }
-    busy.current = false;
+    finally { busy.current = false; }
   };
 
   // L'hôte fait démarrer la manche quand tout le monde a retourné ses 2 cartes.
   useEffect(() => {
-    if (!ctx || state.role !== 'host' || advancing.current) return;
+    if (!ctx || !isHost || advancing.current) return;
     const ops = R.advanceOps(ctx);
     if (!ops) return;
     advancing.current = true;
@@ -52,7 +76,7 @@ export function GameScreen({ session, state, me, myName, onLeave, toast }: Props
   if (!game || !ctx) {
     return (
       <View style={[s.page, { paddingTop: insets.top + 12 }]}>
-        <Header code={code} onShare={share} onLeave={onLeave} />
+        <Header code={code} onShare={share} onLeave={confirmLeave} />
         <Text style={s.note}>Chargement de la partie {code}…</Text>
       </View>
     );
@@ -62,8 +86,8 @@ export function GameScreen({ session, state, me, myName, onLeave, toast }: Props
   return (
     <View style={{ flex: 1 }}>
       {live
-        ? <Live ctx={ctx} insets={insets} onShare={share} onLeave={onLeave} run={run} />
-        : <Board ctx={ctx} insets={insets} onShare={share} onLeave={onLeave} run={run} toast={toast} />}
+        ? <Live ctx={ctx} insets={insets} onShare={share} onLeave={confirmLeave} run={run} />
+        : <Board ctx={ctx} insets={insets} onShare={share} onLeave={confirmLeave} run={run} toast={toast} />}
       {banner && <View style={[s.banner, { top: insets.top + 6 }]}><Text style={s.bannerText}>{banner}</Text></View>}
     </View>
   );
@@ -73,7 +97,8 @@ function Header({ code, round, onShare, onLeave }: { code: string; round?: numbe
   const { width } = useWindowDimensions();
   return (
     <View style={s.header}>
-      <Text style={s.logo}>Douze</Text>
+      {/* Sur les petits écrans (iPhone SE…), le logo laisse la place aux boutons. */}
+      {width >= 380 ? <Text style={s.logo}>Douze</Text> : <View style={{ marginRight: 'auto' }} />}
       {!!round && width >= 400 && <Text style={s.round}>Manche {round}</Text>}
       <View style={s.chip}><Text style={s.chipText}>{code}</Text></View>
       <Button title="Partager" kind="ghost" small onPress={onShare} />
@@ -210,7 +235,7 @@ function Board({ ctx, insets, onShare, onLeave, run, toast }: ViewProps & { toas
     const ranks = [...g.order].sort((a, b) => (g.totals[a] || 0) - (g.totals[b] || 0));
     if (g.status === 'over') {
       title = `${R.nameOf(players, ranks[0])} gagne avec ${g.totals[ranks[0]] || 0} points !`;
-      sub = `Partie terminée en ${g.round} manches.`;
+      sub = `Partie terminée en ${g.round} manche${g.round > 1 ? 's' : ''}.`;
       if (isHost) action = <Button title="Revanche" onPress={() => start(true)} />;
     } else {
       title = `Fin de la manche ${g.round}`;

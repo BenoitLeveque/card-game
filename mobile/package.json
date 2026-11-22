@@ -7,25 +7,36 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "doctor": "expo-doctor",
+    "export": "expo export --platform ios --platform android",
+    "build:ios": "eas build --platform ios --profile production",
+    "build:android": "eas build --platform android --profile production",
+    "submit:ios": "eas submit --platform ios --profile production",
+    "submit:android": "eas submit --platform android --profile production",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@expo-google-fonts/fredoka": "*",
-    "@expo-google-fonts/nunito": "*",
-    "@react-native-async-storage/async-storage": "*",
+    "@expo-google-fonts/fredoka": "^0.4.1",
+    "@expo-google-fonts/nunito": "^0.4.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "buffer": "^6.0.3",
     "expo": "~58.0.0",
-    "expo-font": "*",
-    "expo-haptics": "*",
-    "expo-status-bar": "*",
-    "mqtt": "^5.10.1",
-    "react": "*",
-    "react-native": "*",
-    "react-native-safe-area-context": "*",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-keep-awake": "~58.0.4",
+    "expo-splash-screen": "~58.0.14",
+    "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "mqtt": "^5.16.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
     "react-native-url-polyfill": "^2.0.0"
   },
   "devDependencies": {
-    "@types/react": "*",
+    "@types/react": "~19.3.0",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.0"
   }
 }
