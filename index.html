@@ -165,7 +165,7 @@ function broadcast(){if(Net.mq&&Net.hostCode)Net.mq.publish(T(Net.hostCode)+'/st
 function write(op,path,data){
  if(Net.hostCode){applyOp(op,path,data);persist();notify();broadcast();return Promise.resolve()}
  const c=Net.mq;if(!c||!Net.joined)return Promise.reject(new Error('pas connecté à la partie'));
- const id=++Net.seq;return new Promise((res,rej)=>{Net.wait[id]={res,rej};c.publish(T(Net.joined)+'/op',JSON.stringify({id,from:me,op,path,data}),{qos:1});setTimeout(()=>{if(Net.wait[id]){delete Net.wait[id];rej(new Error('l’hôte ne répond pas (a-t-il fermé la page ?)'))}},8000)})}
+ const id=++Net.seq;return new Promise((res,rej)=>{Net.wait[id]={res,rej};c.publish(T(Net.joined)+'/op',JSON.stringify({id,from:me,op,path,data}),{qos:1});setTimeout(()=>{if(Net.wait[id]){delete Net.wait[id];rej(new Error('l’hôte ne répond pas (a-t-il fermé la page ?)'))}},8000)}).then(()=>{try{applyOp(op,path,data);notify()}catch(e){}})}
 function docRef(path){return{path,id:path.split('/').pop(),get:async()=>snapDoc(path,Net.store[path]),set:d=>write('set',path,d),update:d=>write('update',path,d),delete:()=>write('delete',path),
  onSnapshot(fn){const s={k:'doc',path,fn};Net.subs.push(s);setTimeout(()=>fire(s));return()=>{const i=Net.subs.indexOf(s);if(i>=0)Net.subs.splice(i,1)}},collection:p=>colRef(path+'/'+p)}}
 function colRef(path,o={}){return{path,doc:id=>docRef(path+'/'+id),orderBy:(f,d)=>colRef(path,{...o,f,d}),limit:l=>colRef(path,{...o,l}),get:async()=>listCol(path,o),

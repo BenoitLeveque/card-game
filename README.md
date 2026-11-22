@@ -26,3 +26,7 @@ Jeu de cartes multijoueur dans le navigateur, inspiré des jeux « à la plus pe
 ## Playground
 
 `playground.html` affiche le jeu dans plusieurs tailles d'écran côte à côte, sur des parties d'exemple hors ligne (`index.html?demo=<scène>&n=<joueurs>`). Scènes : `accueil`, `salon`, `reveal`, `tour`, `pioche`, `defausse`, `retourne`, `autre`, `dernier`, `fin-manche`, `fin-partie`.
+
+## Application mobile
+
+Le dossier [`mobile/`](mobile/) contient une version React Native (Expo) compatible avec le site : mêmes parties, même code à 4 lettres.

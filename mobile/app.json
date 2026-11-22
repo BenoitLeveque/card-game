@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Douze",
+    "slug": "douze",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#2a1533",
+    "scheme": "douze",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "me.leveque.douze" },
+    "android": { "package": "me.leveque.douze", "edgeToEdgeEnabled": true },
+    "plugins": ["expo-font"]
+  }
+}
