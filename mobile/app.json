@@ -40,6 +40,19 @@
           "backgroundColor": "#2a1533"
         }
       ]
-    ]
+    ],
+    "description": "Le jeu de cartes où l’on vise le plus petit score, à jouer entre amis sur téléphone.",
+    "web": {
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Douze en ligne",
+      "shortName": "Douze",
+      "lang": "fr",
+      "themeColor": "#2a1533",
+      "backgroundColor": "#2a1533"
+    },
+    "experiments": {
+      "baseUrl": "/card-game"
+    }
   }
 }

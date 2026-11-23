@@ -1,8 +1,19 @@
-# Douze — application mobile (Expo)
+# Douze — code du jeu (Expo : web, iOS, Android)
 
-Version React Native / Expo du jeu. Elle parle **le même protocole que le site** : une partie créée sur l'appli peut être rejointe depuis le site (et inversement), avec le même code à 4 lettres.
+Le jeu en React Native / Expo. **Il sert aujourd'hui de site web** (export React Native Web, publié sur GitHub Pages), et pourra devenir l'appli iOS / Android sans réécriture. Il parle le même protocole que l'ancien `index.html` : les deux peuvent jouer ensemble, avec le même code à 4 lettres.
 
-## Lancer
+## Web
+
+```bash
+npm install
+npm run web         # http://localhost:8081/card-game/
+npm run build:web   # site statique dans dist/ (publié par GitHub Actions)
+```
+
+Ce qui change sur le web est regroupé dans `src/platform.ts` : confirmation (`window.confirm`), partage (feuille de partage du téléphone, sinon lien copié), lien `#CODE` dans l'adresse, écran maintenu allumé (Wake Lock). Le gabarit HTML est `public/index.html`.
+
+
+## Sur téléphone avec Expo Go
 
 ```bash
 cd mobile
@@ -20,6 +31,7 @@ npm run typecheck   # TypeScript
 npm test            # règles + parties complètes 2 à 8 joueurs + protocole réseau (faux relais MQTT)
 npm run doctor      # expo-doctor
 npm run export      # compile les bundles iOS et Android
+npm run build:web   # compile le site
 ```
 
 ## Structure
@@ -28,6 +40,8 @@ npm run export      # compile les bundles iOS et Android
 - `src/net/session.ts` — héberger / rejoindre une partie via le relais MQTT public (`broker.emqx.io`), accusés de réception, reprise de la partie hébergée (AsyncStorage).
 - `src/screens/` — accueil, et écran de partie (salon, manche en cours, fin de manche, fin de partie).
 - `src/ui/` — cartes, boutons, couleurs.
+- `src/platform.ts` — ce qui diffère entre web et natif (confirmation, partage, lien `#CODE`, écran allumé).
+- `test/` — tests (`npm test`).
 
 ## Bon à savoir
 

@@ -17,6 +17,7 @@ import { Session, type Connect, type KeyValue, type MqttLike } from './src/net/s
 import { HomeScreen } from './src/screens/HomeScreen';
 import { GameScreen } from './src/screens/GameScreen';
 import { C, F } from './src/ui/theme';
+import { codeFromUrl, setUrlCode } from './src/platform';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -112,6 +113,20 @@ function Main({ session, name, setName }: { session: Session; name: string; setN
     if (!h) throw new Error('Plus de partie à reprendre.');
     await session.host(h.code, h.store);
   });
+  // Lien de partie (web) : …/card-game/#ABCD ouvre directement la partie, comme l'ancien site.
+  const [linkCode] = useState(codeFromUrl);
+  useEffect(() => {
+    if (!linkCode) return;
+    session.savedHost().then(h => {
+      if (h?.code === linkCode) resumeHost();
+      else if (myName) join(linkCode);
+      else toast('Choisis un pseudo puis touche « Rejoindre »');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // L'adresse suit la partie en cours : on peut recharger la page ou copier le lien.
+  useEffect(() => { setUrlCode(state.code); }, [state.code]);
+
   // Quitter : un invité se déconnecte ; l'hôte arrête d'héberger (la partie reste reprenable).
   const leave = () => session.close();
 
@@ -119,7 +134,7 @@ function Main({ session, name, setName }: { session: Session; name: string; setN
     <View style={s.root}>
       {state.code
         ? <GameScreen session={session} state={state} me={session.me} myName={myName} onLeave={leave} toast={toast} />
-        : <HomeScreen name={name} onName={onName} busy={busy} resumeCode={resume} onCreate={create} onJoin={join} onResume={resumeHost} />}
+        : <HomeScreen initialCode={linkCode} name={name} onName={onName} busy={busy} resumeCode={resume} onCreate={create} onJoin={join} onResume={resumeHost} />}
       {!!msg && <View style={s.toast} pointerEvents="none"><Text style={s.toastText}>{msg}</Text></View>}
       {busy && <View style={s.busy} pointerEvents="none"><ActivityIndicator color={C.gold} /></View>}
     </View>

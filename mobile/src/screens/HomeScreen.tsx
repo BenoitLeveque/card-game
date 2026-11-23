@@ -4,8 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { C, F } from '../ui/theme';
+import { isWeb } from '../platform';
 
 type Props = {
+  initialCode?: string | null;
   name: string;
   onName: (n: string) => void;
   busy: boolean;
@@ -24,8 +26,8 @@ const RULES = [
   'La partie s’arrête quand quelqu’un atteint 100 points : le plus petit total gagne.',
 ];
 
-export function HomeScreen({ name, onName, busy, resumeCode, onCreate, onJoin, onResume }: Props) {
-  const [code, setCode] = useState('');
+export function HomeScreen({ initialCode, name, onName, busy, resumeCode, onCreate, onJoin, onResume }: Props) {
+  const [code, setCode] = useState(initialCode ?? '');
   const [rules, setRules] = useState(false);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -43,7 +45,7 @@ export function HomeScreen({ name, onName, busy, resumeCode, onCreate, onJoin, o
           ))}
         </View>
         <Text style={s.h1}>Douze</Text>
-        <Text style={s.lead}>Le jeu de cartes où l’on vise le plus petit score. Crée une table, partage le code, et jouez chacun sur votre téléphone, sur l’appli ou sur le site.</Text>
+        <Text style={s.lead}>Le jeu de cartes où l’on vise le plus petit score. Crée une table, partage le lien, et jouez chacun sur votre téléphone.</Text>
 
         <View style={s.panel}>
           <Text style={s.label}>Ton pseudo</Text>
@@ -70,7 +72,7 @@ export function HomeScreen({ name, onName, busy, resumeCode, onCreate, onJoin, o
               <Button title={`Reprendre ${resumeCode}`} kind="ghost" small onPress={onResume} disabled={busy} />
             </View>
           )}
-          <Text style={[s.note, { marginTop: 12 }]}>Celui qui crée la partie l’héberge : il doit garder l’appli ouverte au premier plan jusqu’à la fin.</Text>
+          <Text style={[s.note, { marginTop: 12 }]}>Celui qui crée la partie l’héberge : il doit garder {isWeb ? 'cette page ouverte' : 'l’appli ouverte'} au premier plan jusqu’à la fin.</Text>
         </View>
 
         <Pressable onPress={() => setRules(r => !r)} accessibilityRole="button" style={s.rulesHead}>

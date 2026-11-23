@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover : donne accès aux marges de l'encoche (safe area) sur iPhone -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Douze, le jeu de cartes multijoueur où l’on vise le plus petit score. Crée une table, partage le lien et jouez chacun sur votre téléphone." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Douze" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta property="og:title" content="Douze en ligne" />
+    <meta property="og:description" content="Le jeu de cartes où l’on vise le plus petit score, à jouer entre amis." />
+    <style id="expo-reset">
+      html, body { height: 100%; background: #2a1533; }
+      body { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+  </head>
+  <body>
+    <noscript>Active JavaScript pour jouer à Douze.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

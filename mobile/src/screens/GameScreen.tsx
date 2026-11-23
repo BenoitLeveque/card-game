@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
 import * as R from '../game/rules';
 import type { Session, SessionState } from '../net/session';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { C, F } from '../ui/theme';
-
-export const WEB_URL = 'https://benoitleveque.github.io/card-game/';
+import { confirm, isWeb, shareInvite, useStayAwake } from '../platform';
 
 type Props = { session: Session; state: SessionState; me: string; myName: string; onLeave: () => void; toast: (m: string) => void };
 
@@ -25,18 +23,19 @@ export function GameScreen({ session, state, me, myName, onLeave, toast }: Props
   const isHost = state.role === 'host';
 
   // L'écran ne doit pas s'éteindre pendant une partie : en veille, l'hôte ne peut plus héberger.
-  useKeepAwake();
+  useStayAwake();
 
   // Quitter par erreur coupe la partie pour tout le monde si on est l'hôte : on demande confirmation.
   const confirmLeave = () => {
     const live = game && game.status !== 'over';
     if (!live) { onLeave(); return; }
-    Alert.alert(
+    confirm(
       'Quitter la partie ?',
       isHost
         ? 'Tu héberges cette partie : les autres joueurs seront bloqués jusqu’à ce que tu la reprennes depuis l’accueil.'
         : 'Tu pourras la rejoindre à nouveau avec le code ' + code + '.',
-      [{ text: 'Rester', style: 'cancel' }, { text: 'Quitter', style: 'destructive', onPress: onLeave }],
+      'Quitter',
+      onLeave,
     );
   };
   const leaveRef = useRef(confirmLeave);
@@ -67,7 +66,7 @@ export function GameScreen({ session, state, me, myName, onLeave, toast }: Props
   const myTurn = ctx ? R.isMyTurn(ctx) : false;
   useEffect(() => { if (myTurn) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, [myTurn]);
 
-  const share = () => Share.share({ message: `On joue à Douze ? Code de la partie : ${code}\nSur le site : ${WEB_URL}#${code}\nSur l’appli Douze : « Rejoindre » avec le code ${code}.` }).catch(() => {});
+  const share = () => { shareInvite(code, toast); };
 
   const banner = !state.connected
     ? 'Connexion perdue, reconnexion…'
@@ -223,7 +222,7 @@ function Board({ ctx, insets, onShare, onLeave, run, toast }: ViewProps & { toas
     const ids = R.sortedPlayerIds(players);
     title = isHost ? 'Invite tes amis' : 'En attente du lancement';
     sub = isHost
-      ? `Touche « Partager » pour envoyer le code ${g.code}. Ils peuvent jouer sur l’appli ou sur le site. Garde l’appli ouverte : c’est toi qui héberges la partie.`
+      ? `Touche « Partager » pour envoyer le code ${g.code}. ${isWeb ? 'Garde cet onglet ouvert et au premier plan' : 'Garde l’appli ouverte'} : c’est toi qui héberges la partie.`
       : `${R.nameOf(players, g.host)} lance la partie quand tout le monde est là.`;
     if (isHost) action = <Button title={ids.length < 2 ? 'En attente de joueurs…' : `Lancer la partie (${ids.length} joueurs)`} disabled={ids.length < 2} onPress={() => start(false)} />;
     body = (
