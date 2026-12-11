@@ -253,7 +253,7 @@ function startRound(reset){act(async()=>{const g=game;
  if(reset){patch.totals={};patch.history=[];patch.starter=null}
  await gref().update(patch)})}
 
-async function maybeAdvance(){const g=game;if(!g||g.host!==me||g.status!=='reveal'||advancing||!canWrite)return;
+async function maybeAdvance(){const g=game;if(!g||g.host!==me||!canWrite||(DEMO&&!g.solo))return;botTick();if(g.status!=='reveal'||advancing)return;
  if(!g.order.every(id=>players[id]?.round===g.round&&upCount(players[id].grid)>=2))return;
  advancing=true;try{let t=g.order.indexOf(g.starter);
   if(t<0){let best=-99;g.order.forEach((id,i)=>{const s=visSum(players[id].grid);if(s>best){best=s;t=i}})}
@@ -273,16 +273,16 @@ function clickCell(i){const g=game;const grid=(players[me]?.grid||[]).map(c=>({.
  else if(g.mustFlip&&!c.up){act(async()=>{grid[i].up=true;await finishTurn(grid,g.discard.slice(),myName+' retourne un '+c.v)})}}
 const myTurn=()=>game&&game.status==='play'&&game.order[game.turn]===me;
 
-async function finishTurn(grid,discard,msg){const g=game;
+async function finishTurn(grid,discard,msg,pid=me){const g=game;
  if(stripCols(grid,discard))msg+=' et élimine une colonne !';
- let finisher=g.finisher;if(!finisher&&grid.every(x=>x.gone||x.up)){finisher=me;msg+=' — '+myName+' a tout retourné, dernier tour !'}
+ let finisher=g.finisher;if(!finisher&&grid.every(x=>x.gone||x.up)){finisher=pid;msg+=' — '+nameOf(pid)+' a tout retourné, dernier tour !'}
  const next=(g.turn+1)%g.order.length;
- await pref(me).update({grid});
- if(finisher&&g.order[next]===finisher){await endRound(grid,discard,finisher);return}
+ await pref(pid).update({grid});
+ if(finisher&&g.order[next]===finisher){await endRound(grid,discard,finisher,pid);return}
  await gref().update({discard,drawn:null,drawnFrom:null,mustFlip:false,turn:next,finisher,msg})}
 
-async function endRound(myGrid,discard,finisher){const g=game,scores={},grids={};
- for(const id of g.order){const gr=(id===me?myGrid:players[id]?.grid||[]).map(x=>({...x,up:true}));stripCols(gr,null);grids[id]=gr;scores[id]=gr.filter(x=>!x.gone).reduce((s,x)=>s+x.v,0)}
+async function endRound(myGrid,discard,finisher,pid=me){const g=game,scores={},grids={};
+ for(const id of g.order){const gr=(id===pid?myGrid:players[id]?.grid||[]).map(x=>({...x,up:true}));stripCols(gr,null);grids[id]=gr;scores[id]=gr.filter(x=>!x.gone).reduce((s,x)=>s+x.v,0)}
  const fs=scores[finisher];let doubled=null;
  if(fs>0&&g.order.some(id=>id!==finisher&&scores[id]<=fs)){scores[finisher]=fs*2;doubled=finisher}
  const totals={...g.totals};g.order.forEach(id=>totals[id]=(totals[id]||0)+scores[id]);
@@ -290,6 +290,44 @@ async function endRound(myGrid,discard,finisher){const g=game,scores={},grids={}
  for(const id of g.order)await pref(id).update({grid:grids[id]});
  await gref().update({status:over?'over':'roundEnd',discard,drawn:null,drawnFrom:null,mustFlip:false,totals,history:[...(g.history||[]),scores],doubled,starter:finisher,finisher,msg:'Manche '+g.round+' terminée'})}
 
+
+/* ---------- bots (joués par l'hôte) ---------- */
+const BOTN=['Léa','Max','Inès','Hugo','Zoé','Tom','Nina'];
+let botTimer=null;
+const isBot=id=>!!players[id]?.bot;
+function addBot(){act(async()=>{const used=sortedPlayers().map(p=>p.name);const nm=BOTN.find(n=>!used.includes('🤖 '+n))||'Bot';
+ if(Object.keys(players).length>=8){toast('Table complète (8 joueurs)');return}
+ await db.doc('games/'+gameId+'/players/bot'+Math.random().toString(36).slice(2,8)).set({name:'🤖 '+nm,joinedAt:Date.now(),grid:[],bot:true})})}
+function removeBot(id){act(async()=>{await db.doc('games/'+gameId+'/players/'+id).delete()})}
+const hiddenIx=gr=>gr.map((c,i)=>!c.up&&!c.gone?i:-1).filter(i=>i>=0);
+function colMatch(gr,v){for(let c=0;c<4;c++){const ix=[c,c+4,c+8];if(ix.some(k=>gr[k].gone))continue;const same=ix.filter(k=>gr[k].up&&gr[k].v===v);if(same.length===2)return ix.find(k=>!same.includes(k))}return -1}
+function worstIx(gr){let w=-1;gr.forEach((c,i)=>{if(c.up&&!c.gone&&colMatch(gr,c.v)<0&&(w<0||c.v>gr[w].v))w=i});return w}
+function placeFor(gr,v,must){const m=colMatch(gr,v);if(m>=0)return m;const w=worstIx(gr),h=hiddenIx(gr);
+ if(w>=0&&gr[w].v-v>=3)return w;if(v<=4&&h.length)return h[Math.floor(Math.random()*h.length)];
+ if(!must)return -1;if(w>=0&&gr[w].v>v)return w;if(h.length)return h[0];return gr.findIndex(c=>!c.gone)}
+function botTick(){const g=game;if(botTimer||!g)return;
+ if(g.status==='reveal'){const b=g.order.find(id=>isBot(id)&&players[id].round===g.round&&upCount(players[id].grid)<2);
+  if(b)botTimer=setTimeout(()=>botRun(async()=>{const gr=players[b].grid.map(c=>({...c}));const h=hiddenIx(gr);gr[h[Math.floor(Math.random()*h.length)]].up=true;await pref(b).update({grid:gr})}),350);return}
+ if(g.status==='play'){const cur=g.order[g.turn];if(isBot(cur))botTimer=setTimeout(()=>botRun(()=>botStep(cur)),g.drawn===null&&!g.mustFlip?1000:1300)}}
+async function botRun(fn){try{await fn()}catch(e){console.error(e)}botTimer=null;render();setTimeout(maybeAdvance)}
+async function botStep(id){const g=game;if(!g||g.status!=='play'||g.order[g.turn]!==id)return;
+ const gr=players[id].grid.map(c=>({...c})),nm=nameOf(id);
+ if(g.mustFlip){const h=hiddenIx(gr);const i=h[Math.floor(Math.random()*h.length)];gr[i].up=true;await finishTurn(gr,g.discard.slice(),nm+' retourne un '+gr[i].v,id);return}
+ if(g.drawn===null){const top=g.discard.at(-1);const w=worstIx(gr);
+  if(top!==undefined&&(colMatch(gr,top)>=0||top<=2||(w>=0&&gr[w].v-top>=5))){const discard=g.discard.slice();discard.pop();await gref().update({discard,drawn:top,drawnFrom:'discard',msg:nm+' prend le '+top+' de la défausse'});return}
+  let deck=g.deck.slice(),discard=g.discard.slice();if(!deck.length){const t=discard.pop();deck=shuffle(discard);discard=[t]}
+  const v=deck.pop();await gref().update({deck,discard,drawn:v,drawnFrom:'deck',msg:nm+' pioche'});return}
+ const i=placeFor(gr,g.drawn,g.drawnFrom==='discard');
+ if(i>=0){const c=gr[i];const discard=[...g.discard,c.v];gr[i]={v:g.drawn,up:true,gone:false};await finishTurn(gr,discard,nm+' échange '+(c.up?'un '+c.v:'une carte cachée')+' contre un '+g.drawn,id);return}
+ await gref().update({discard:[...g.discard,g.drawn],drawn:null,drawnFrom:null,mustFlip:true,msg:nm+' jette le '+g.drawn})}
+function localHost(code,store){closeNet();Net.store=store||{};Net.hostCode=code;persist();setConn('')}
+function createSolo(){saveName();const nm=myName||'Toi';act(async()=>{
+ let code='';for(let i=0;i<4;i++)code+=LET[Math.floor(Math.random()*LET.length)];
+ localHost(code,{});
+ await db.doc('games/'+code).set({code,host:me,solo:true,status:'lobby',createdAt:Date.now(),round:0,order:[],turn:0,deck:[],discard:[],drawn:null,drawnFrom:null,mustFlip:false,finisher:null,starter:null,doubled:null,totals:{},history:[],msg:''});
+ await db.doc('games/'+code+'/players/'+me).set({name:nm,joinedAt:Date.now(),grid:[]});
+ for(const k of [0,1])await db.doc('games/'+code+'/players/bot'+k+Math.random().toString(36).slice(2,6)).set({name:'🤖 '+BOTN[k],joinedAt:Date.now()+1+k,grid:[],bot:true});
+ openGame(code)})}
 
 /* ---------- rendu ---------- */
 function cardHTML(c,opts={}){const sm=(opts.sm?' sm':'')+(opts.xs?' xs':'');const hot=opts.hot?' hot':'';const at=opts.i!==undefined?` data-i="${opts.i}" tabindex="${opts.hot?0:-1}" role="button" aria-label="${c&&c.up&&!c.gone?'Carte '+c.v:'Carte cachée'}"`:'';
@@ -300,11 +338,12 @@ function cardHTML(c,opts={}){const sm=(opts.sm?' sm':'')+(opts.xs?' xs':'');cons
 
 function renderLobby(){
  const fan=[-2,0,4,7,12].map((v,i)=>`<div class="card ${cls(v)}" style="transform:translateX(-50%) rotate(${(i-2)*14}deg)"><span>${v}</span></div>`).join('');
- let resume='';try{const h=JSON.parse(localStorage.getItem('douze-host')||'null');if(h?.code&&h.store?.['games/'+h.code])resume=h.code}catch(e){}
+ let resume='',soloResume=false;try{const h=JSON.parse(localStorage.getItem('douze-host')||'null');if(h?.code&&h.store?.['games/'+h.code]){resume=h.code;soloResume=!!h.store['games/'+h.code].solo}}catch(e){}
  return `<a class="note" href="../" style="color:var(--gold)">← Tous les jeux</a><section class="hero"><div><h1>Douze</h1><p>Le jeu de cartes où l'on vise le plus petit score. Douze cartes cachées, des colonnes à éliminer, et un dernier tour qui peut tout renverser. Crée une table, envoie le lien à tes amis, et jouez chacun sur votre téléphone.</p>
  <div class="panel"><label for="name" class="note">Ton pseudo</label><div class="row" style="margin-top:6px"><input id="name" maxlength="20" value="${esc(myName)}" placeholder="Ex. Benoît"><button id="create" ${ready?'':'disabled'}>Créer une partie</button></div>
  <div class="row" style="margin-top:12px"><input id="code" maxlength="4" placeholder="Code de la partie (4 lettres)" autocapitalize="characters" style="text-transform:uppercase"><button class="ghost" id="join" ${ready?'':'disabled'}>Rejoindre</button></div>
- ${resume?`<div class="row" style="margin-top:12px"><span class="note" style="margin-right:auto">Tu hébergeais la partie ${esc(resume)}.</span><button class="ghost" id="resume">Reprendre ${esc(resume)}</button></div>`:''}
+ ${resume?`<div class="row" style="margin-top:12px"><span class="note" style="margin-right:auto">${soloResume?'Ta partie solo est en cours.':'Tu hébergeais la partie '+esc(resume)+'.'}</span><button class="ghost" id="resume">Reprendre ${esc(resume)}</button></div>`:''}
+ <div class="row" style="margin-top:12px"><button class="ghost" id="solo" style="flex:1">Jouer seul contre des bots</button></div>
  <p class="note" style="margin-bottom:0">Celui qui crée la partie l’héberge : il doit garder la page ouverte jusqu’à la fin.</p></div></div>
  <div class="fan" aria-hidden="true">${fan}</div></section>
  <details><summary>Les règles en bref</summary><ul>
@@ -338,7 +377,7 @@ function renderLive(g){const playing=g.order.includes(me),turn=myTurn(),my=playi
  const canPick=i=>{const c=my[i];if(!c||c.gone)return false;if(g.status==='reveal')return !c.up&&upCount(my)<2;if(!turn)return false;if(g.drawn!==null)return true;return g.mustFlip&&!c.up};
  const held=g.drawn!==null?`<span class="arrow">→</span><div class="pile">${cardHTML({v:g.drawn,up:true})}<span class="held">${cur===me?'Ta carte':esc(nameOf(cur))}</span></div>`:'';
  return `<div class="game live">
- <div class="gtop"><span class="logo">Douze</span><span class="note">Manche ${g.round}</span><span class="chip">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button><button class="ghost sm" id="leave">Quitter</button></div>
+ <div class="gtop"><span class="logo">Douze</span><span class="note">Manche ${g.round}</span>${g.solo?'':`<span class="chip">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button>`}<button class="ghost sm" id="leave">Quitter</button></div>
  <div class="strip">${g.order.filter(id=>id!==me).map(id=>miniHTML(g,id)).join('')}</div>
  <div class="tablezone"><div class="pile"><div id="deck">${cardHTML({up:false},{hot:hotDeck,i:-1})}</div>Pioche</div><div class="pile"><div id="disc">${top!==null?cardHTML({v:top,up:true},{hot:hotDisc,i:-2}):cardHTML(null)}</div>Défausse</div>${held}</div>
  <div class="hint${mine?' me':''}"><b>${esc(h)}</b>${sub?`<span class="s">${esc(sub)}</span>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>
@@ -350,15 +389,16 @@ function renderGame(){const g=game;if(!g)return `<div class="wrap"><div class="t
  const isHost=g.host===me;let h,sub,action='',body='';
  if(g.status==='lobby'){const n=Object.keys(players).length;
   h=isHost?'Invite tes amis':'En attente du lancement';
+  if(g.solo){h='Partie solo';sub='Choisis tes adversaires (1 à 7 bots) puis lance la partie.'}else
   sub=isHost?'Touche « Lien » pour copier le lien et envoie-le (ou donne le code '+g.code+'). Lance quand tout le monde est là. Garde cette page ouverte : c’est toi qui héberges la partie.':nameOf(g.host)+' lance la partie quand tout le monde est là.';
   if(isHost)action=`<button id="start" ${n<2?'disabled':''}>${n<2?'En attente de joueurs…':'Lancer la partie ('+n+' joueurs)'}</button>`;
-  body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host?' · hôte':''}${p.id===me?' (toi)':''}</span>`).join('')}</div>`}
+  body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host&&!g.solo?' · hôte':''}${p.id===me?' (toi)':''}${p.bot&&isHost?` <button class="ghost sm" data-rmbot="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">✕</button>`:''}</span>`).join('')}${isHost&&n<8?'<button class="ghost sm" id="addbot">+ Ajouter un bot</button>':''}</div>`}
  else{const ranks=[...g.order].sort((a,b)=>(g.totals[a]||0)-(g.totals[b]||0));
   if(g.status==='over'){h=nameOf(ranks[0])+' gagne avec '+(g.totals[ranks[0]]||0)+' points !';sub='Partie terminée en '+g.round+' manches.';if(isHost)action=`<button id="again">Revanche</button>`}
   else{h='Fin de la manche '+g.round;sub=(g.doubled?nameOf(g.doubled)+' a fini sans avoir le plus petit score : ses points sont doublés. ':'')+(isHost?'Lance la suivante quand vous êtes prêts.':nameOf(g.host)+' lance la manche suivante.');if(isHost)action=`<button id="start">Manche suivante</button>`}
   const last=(g.history||[]).at(-1)||{};
   body=scoreTable(g)+`<div class="opps">${g.order.map(id=>`<div class="opp"><h3><span>${esc(nameOf(id))}${id===me?' (toi)':''}</span><span>${last[id]??''}</span></h3><div class="grid">${(players[id]?.grid||[]).map(c=>cardHTML(c,{sm:true})).join('')}</div></div>`).join('')}</div>`}
- return `<div class="wrap"><div class="gtop" style="margin-bottom:12px"><span class="logo">Douze</span><span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button><button class="ghost sm" id="leave">Quitter</button></div>
+ return `<div class="wrap"><div class="gtop" style="margin-bottom:12px"><span class="logo">Douze</span>${g.solo?'<span class="note">Partie solo</span>':`<span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button>`}<button class="ghost sm" id="leave">Quitter</button></div>
  <div class="status"><h2>${esc(h)}</h2>${action}${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${body}</div>`}
 
 function render(){const f=document.activeElement?.id;const app=$('#app');
@@ -370,6 +410,9 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('button,[data-i]
  if(t.id==='join')return joinGame($('#code').value);
  if(t.dataset.join)return joinGame(t.dataset.join);
  if(t.id==='resume')return resumeHost();
+ if(t.id==='solo')return createSolo();
+ if(t.id==='addbot')return addBot();
+ if(t.dataset.rmbot)return removeBot(t.dataset.rmbot);
  if(t.id==='share'){const url=location.origin+location.pathname+'#'+gameId;navigator.clipboard?.writeText(url).then(()=>toast('Lien copié : '+url),()=>toast(url));if(!navigator.clipboard)toast(url);return}
  if(t.id==='leave')return leave();
  if(t.id==='start')return startRound(false);
@@ -380,7 +423,7 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('button,[data-i]
 $('#app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.i!==undefined){e.preventDefault();e.target.click()}if(e.key==='Enter'&&e.target.id==='code')joinGame(e.target.value)});
 $('#app').addEventListener('change',e=>{if(e.target.id==='name')saveName()});
 
-function resumeHost(){act(async()=>{const h=JSON.parse(localStorage.getItem('douze-host'));await hostGame(h.code,h.store);openGame(h.code)})}
+function resumeHost(){act(async()=>{const h=JSON.parse(localStorage.getItem('douze-host'));if(h.store['games/'+h.code]?.solo)localHost(h.code,h.store);else await hostGame(h.code,h.store);openGame(h.code)})}
 try{me=localStorage.getItem('douze-id');if(!me){me='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('douze-id',me)}}catch(e){me='p'+Math.random().toString(36).slice(2,10)}
 /* ---------- mode démo (?demo=scene&n=joueurs) : parties d'exemple hors ligne, pour le playground ---------- */
 function demoStore(sc,n){let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;

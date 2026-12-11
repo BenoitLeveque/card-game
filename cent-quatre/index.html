@@ -166,7 +166,7 @@ function write(op,path,data){
  if(Net.hostCode){applyOp(op,path,data);persist();notify();broadcast();return Promise.resolve()}
  const c=Net.mq;if(!c||!Net.joined)return Promise.reject(new Error('pas connecté à la partie'));
  const id=++Net.seq;return new Promise((res,rej)=>{Net.wait[id]={res,rej};c.publish(T(Net.joined)+'/op',JSON.stringify({id,from:me,op,path,data}),{qos:1});setTimeout(()=>{if(Net.wait[id]){delete Net.wait[id];rej(new Error('l’hôte ne répond pas (a-t-il fermé la page ?)'))}},8000)}).then(()=>{try{applyOp(op,path,data);notify()}catch(e){}})}
-function docRef(path){return{path,get:async()=>snapDoc(path,Net.store[path]),set:d=>write('set',path,d),update:d=>write('update',path,d),
+function docRef(path){return{path,get:async()=>snapDoc(path,Net.store[path]),set:d=>write('set',path,d),update:d=>write('update',path,d),delete:()=>write('delete',path),
  onSnapshot(fn){const s={k:'doc',path,fn};Net.subs.push(s);setTimeout(()=>fire(s));return()=>{const i=Net.subs.indexOf(s);if(i>=0)Net.subs.splice(i,1)}}}}
 function colRef(path){return{onSnapshot(fn){const s={k:'col',path,fn};Net.subs.push(s);setTimeout(()=>fire(s));return()=>{const i=Net.subs.indexOf(s);if(i>=0)Net.subs.splice(i,1)}}}}
 db={doc:docRef,collection:colRef};
@@ -257,7 +257,7 @@ function clickRow(r){const g=game;if(!g||g.status!=='resolve'||g.choose!==me||g.
  act(async()=>{await gref().update({chosenRow:r})})}
 
 /* ---------- moteur, exécuté par l'hôte uniquement ---------- */
-async function maybeAdvance(){const g=game;if(!g||g.host!==me||advancing||DEMO)return;
+async function maybeAdvance(){const g=game;if(!g||g.host!==me||advancing||(DEMO&&!g.solo))return;botTick();
  if(g.status==='choose'){
   if(!g.order.every(id=>players[id]?.round===g.round&&players[id]?.pick!=null&&players[id].hand.includes(players[id].pick)))return;
   advancing=true;try{
@@ -300,6 +300,40 @@ async function endRound(rows,last,msg){const g=game,scores={};
  const over=g.order.some(id=>totals[id]>=LIMIT);
  await gref().update({status:over?'over':'roundEnd',rows,reveal:[],step:0,choose:null,chosenRow:null,last,totals,history:[...(g.history||[]),scores],msg})}
 
+/* ---------- bots (joués par l'hôte) ---------- */
+const BOTN=['Léa','Max','Inès','Hugo','Zoé','Tom','Nina','Paul','Jade'];
+let botTimer=null;
+const isBot=id=>!!players[id]?.bot;
+function addBot(){act(async()=>{const used=sortedPlayers().map(p=>p.name);const nm=BOTN.find(n=>!used.includes('🤖 '+n))||'Bot';
+ if(Object.keys(players).length>=MAXP){toast('Table complète ('+MAXP+' joueurs)');return}
+ await db.doc('games/'+gameId+'/players/bot'+Math.random().toString(36).slice(2,8)).set({name:'🤖 '+nm,joinedAt:Date.now(),hand:[],pile:[],pick:null,bot:true})})}
+function removeBot(id){act(async()=>{await db.doc('games/'+gameId+'/players/'+id).delete()})}
+/* coût estimé d'une carte : ce qu'elle risque de faire ramasser */
+function cardRisk(rows,v,others){const t=targetRow(rows,v);
+ if(t<0)return Math.min(...rows.map(sumB))+.5;
+ const r=rows[t],room=5-r.length,gap=v-r[r.length-1];
+ if(room<=0)return sumB(r)+.3;
+ /* plus il reste peu de place et plus l'écart est grand, plus d'autres cartes risquent de passer avant */
+ const between=others.filter(x=>x>r[r.length-1]&&x<v).length;
+ return (between>=room?sumB(r)*.8:0)+gap*.004+(room===1?.4:0)}
+function botPickCard(id){const g=game,hand=players[id].hand;const unknown=FULL.filter(v=>!hand.includes(v)&&!g.rows.flat().includes(v));
+ const others=[];const n=g.order.length-1;for(let k=0;k<n*2;k++)others.push(unknown[Math.floor(Math.random()*unknown.length)]);
+ let best=hand[0],bc=1e9;for(const v of hand){const c=cardRisk(g.rows,v,others)+Math.random()*.15;if(c<bc){bc=c;best=v}}return best}
+function botTick(){const g=game;if(botTimer||!g)return;
+ if(g.status==='choose'){const b=g.order.find(id=>isBot(id)&&players[id].round===g.round&&players[id].pick==null&&players[id].hand.length);
+  if(b)botTimer=setTimeout(()=>botRun(()=>pref(b).update({pick:botPickCard(b)})),500+Math.random()*700);return}
+ if(g.status==='resolve'&&g.choose&&isBot(g.choose)&&g.chosenRow==null){const id=g.choose;
+  botTimer=setTimeout(()=>botRun(async()=>{const h=game;if(h.status==='resolve'&&h.choose===id&&h.chosenRow==null)await gref().update({chosenRow:cheapestRow(h.rows)})}),1200)}}
+async function botRun(fn){try{await fn()}catch(e){console.error(e)}botTimer=null;render();setTimeout(maybeAdvance)}
+function localHost(code,store){closeNet();Net.store=store||{};Net.hostCode=code;persist();setConn('')}
+function createSolo(){saveName();const nm=myName||'Toi';act(async()=>{
+ let code='';for(let i=0;i<4;i++)code+=LET[Math.floor(Math.random()*LET.length)];
+ localHost(code,{});
+ await db.doc('games/'+code).set({code,host:me,solo:true,status:'lobby',createdAt:Date.now(),round:0,order:[],rows:[],reveal:[],step:0,choose:null,chosenRow:null,last:null,totals:{},history:[],msg:''});
+ await db.doc('games/'+code+'/players/'+me).set({name:nm,joinedAt:Date.now(),hand:[],pile:[],pick:null});
+ for(const k of [0,1,2])await db.doc('games/'+code+'/players/bot'+k+Math.random().toString(36).slice(2,6)).set({name:'🤖 '+BOTN[k],joinedAt:Date.now()+1+k,hand:[],pile:[],pick:null,bot:true});
+ openGame(code)})}
+
 /* ---------- rendu ---------- */
 function headsHTML(v){const n=bulls(v);return `<span class="heads${n>4?' big':''}">${'<svg aria-hidden="true"><use href="#bull"/></svg>'.repeat(n)}</span>`}
 function cardHTML(v,o={}){const cl=(o.sm?' sm':'')+(o.hot?' hot':'')+(o.picked?' picked':'')+(o.fresh?' fresh':'')+(o.done?' done':'');
@@ -318,11 +352,12 @@ function rulesHTML(){return `<details><summary>Les règles en bref</summary><ul>
  <li>Après 10 tours, on compte les têtes. La partie s’arrête quand quelqu’un atteint ${LIMIT} : le plus petit total gagne.</li></ul></details>`}
 function renderLobby(){
  const fan=[7,22,55,40,103].map((v,i)=>`<div style="transform:translateX(-50%) rotate(${(i-2)*14}deg)">${cardHTML(v)}</div>`).join('');
- let resume='';try{const h=JSON.parse(localStorage.getItem(KEY+'-host')||'null');if(h?.code&&h.store?.['games/'+h.code])resume=h.code}catch(e){}
+ let resume='',soloResume=false;try{const h=JSON.parse(localStorage.getItem(KEY+'-host')||'null');if(h?.code&&h.store?.['games/'+h.code]){resume=h.code;soloResume=!!h.store['games/'+h.code].solo}}catch(e){}
  return `<a class="note" href="../" style="color:var(--gold)">← Tous les jeux</a><section class="hero"><div><h1>${NAME}</h1><p>Tout le monde pose une carte en même temps, et celui qui place la sixième d’une rangée ramasse tout. Évite les têtes de bœuf ! Crée une table, envoie le lien à tes amis, et jouez chacun sur votre téléphone.</p>
  <div class="panel"><label for="name" class="note">Ton pseudo</label><div class="row" style="margin-top:6px"><input id="name" maxlength="20" value="${esc(myName)}" placeholder="Ex. Benoît"><button id="create" ${ready?'':'disabled'}>Créer une partie</button></div>
  <div class="row" style="margin-top:12px"><input id="code" maxlength="4" placeholder="Code de la partie (4 lettres)" autocapitalize="characters" style="text-transform:uppercase"><button class="ghost" id="join" ${ready?'':'disabled'}>Rejoindre</button></div>
- ${resume?`<div class="row" style="margin-top:12px"><span class="note" style="margin-right:auto">Tu hébergeais la partie ${esc(resume)}.</span><button class="ghost" id="resume">Reprendre ${esc(resume)}</button></div>`:''}
+ ${resume?`<div class="row" style="margin-top:12px"><span class="note" style="margin-right:auto">${soloResume?'Ta partie solo est en cours.':'Tu hébergeais la partie '+esc(resume)+'.'}</span><button class="ghost" id="resume">Reprendre ${esc(resume)}</button></div>`:''}
+ <div class="row" style="margin-top:12px"><button class="ghost" id="solo" style="flex:1">Jouer seul contre des bots</button></div>
  <p class="note" style="margin-bottom:0">Celui qui crée la partie l’héberge : il doit garder la page ouverte jusqu’à la fin. De 2 à ${MAXP} joueurs.</p></div></div>
  <div class="fan" aria-hidden="true">${fan}</div></section>${rulesHTML()}`}
 
@@ -349,7 +384,7 @@ function renderLive(g){const playing=g.order.includes(me),p=players[me]||{},hand
  const hotRows=g.status==='resolve'&&g.choose===me&&g.chosenRow==null;
  const canPick=g.status==='choose'&&playing;
  return `<div class="game live">
- <div class="gtop"><a class="logo" href="../">${NAME}</a><span class="note">Manche ${g.round}</span><span class="chip">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button><button class="ghost sm" id="leave">Quitter</button></div>
+ <div class="gtop"><a class="logo" href="../">${NAME}</a><span class="note">Manche ${g.round}</span>${g.solo?'':`<span class="chip">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button>`}<button class="ghost sm" id="leave">Quitter</button></div>
  <div class="strip">${g.order.filter(id=>id!==me).map(id=>miniHTML(g,id)).join('')}</div>
  <div class="hint${mine?' me':''}"><b>${esc(h)}</b>${sub?`<span class="s">${esc(sub)}</span>`:''}${extra}</div>
  ${rowsHTML(g,hotRows)}
@@ -363,14 +398,15 @@ function renderGame(){const g=game;if(!g)return `<div class="wrap"><div class="g
  const isHost=g.host===me;let h,sub,action='',body='';
  if(g.status==='lobby'){const n=Object.keys(players).length;
   h=isHost?'Invite tes amis':'En attente du lancement';
+  if(g.solo){h='Partie solo';sub='Choisis tes adversaires (1 à 9 bots) puis lance la partie.'}else
   sub=isHost?'Touche « Lien » pour copier le lien et envoie-le (ou donne le code '+g.code+'). Lance quand tout le monde est là. Garde cette page ouverte : c’est toi qui héberges la partie.':nameOf(g.host)+' lance la partie quand tout le monde est là.';
   if(isHost)action=`<button id="start" ${n<2?'disabled':''}>${n<2?'En attente de joueurs…':'Lancer la partie ('+n+' joueurs)'}</button>`;
-  body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host?' · hôte':''}${p.id===me?' (toi)':''}</span>`).join('')}</div>${rulesHTML()}`}
+  body=`<div class="players">${sortedPlayers().map(p=>`<span>${esc(p.name)}${p.id===g.host&&!g.solo?' · hôte':''}${p.id===me?' (toi)':''}${p.bot&&isHost?` <button class="ghost sm" data-rmbot="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">✕</button>`:''}</span>`).join('')}${isHost&&n<MAXP?'<button class="ghost sm" id="addbot">+ Ajouter un bot</button>':''}</div>${rulesHTML()}`}
  else{const ranks=[...g.order].sort((a,b)=>(g.totals[a]||0)-(g.totals[b]||0));const last=(g.history||[]).at(-1)||{};
   if(g.status==='over'){h=nameOf(ranks[0])+' gagne avec '+(g.totals[ranks[0]]||0)+' têtes !';sub='Partie terminée en '+g.round+' manches : '+g.order.filter(id=>g.totals[id]>=LIMIT).map(nameOf).join(', ')+' a dépassé '+LIMIT+'.';if(isHost)action=`<button id="again">Revanche</button>`}
   else{h='Fin de la manche '+g.round;sub=(isHost?'Lance la suivante quand vous êtes prêts.':nameOf(g.host)+' lance la manche suivante.');if(isHost)action=`<button id="start">Manche suivante</button>`}
   body=scoreTable(g)+`<div class="piles">${g.order.map(id=>{const pl=players[id]?.pile||[];return `<div class="pile"><h3><span>${esc(nameOf(id))}${id===me?' (toi)':''}</span><span>🐂 ${last[id]??sumB(pl)}</span></h3><div class="cs">${pl.length?pl.slice().sort((a,b)=>bulls(b)-bulls(a)||a-b).map(v=>cardHTML(v,{sm:true})).join(''):'<span class="note" style="grid-column:1/-1">Rien ramassé, bravo !</span>'}</div></div>`}).join('')}</div>`}
- return `<div class="wrap"><div class="gtop" style="margin-bottom:12px"><a class="logo" href="../">${NAME}</a><span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button><button class="ghost sm" id="leave">Quitter</button></div>
+ return `<div class="wrap"><div class="gtop" style="margin-bottom:12px"><a class="logo" href="../">${NAME}</a>${g.solo?'<span class="note">Partie solo</span>':`<span class="chip" title="Code de la partie">${esc(g.code)}</span><button class="ghost sm" id="share">Lien</button>`}<button class="ghost sm" id="leave">Quitter</button></div>
  <div class="status"><h2>${esc(h)}</h2>${action}${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${body}</div>`}
 
 function render(){const f=document.activeElement?.id;const app=$('#app');
@@ -381,6 +417,9 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('button,[data-v]
  if(t.id==='create')return createGame();
  if(t.id==='join')return joinGame($('#code').value);
  if(t.id==='resume')return resumeHost();
+ if(t.id==='solo')return createSolo();
+ if(t.id==='addbot')return addBot();
+ if(t.dataset.rmbot)return removeBot(t.dataset.rmbot);
  if(t.id==='share'){const url=location.origin+location.pathname+'#'+gameId;navigator.clipboard?.writeText(url).then(()=>toast('Lien copié : '+url),()=>toast(url));if(!navigator.clipboard)toast(url);return}
  if(t.id==='leave')return leave();
  if(t.id==='start')return startRound(false);
@@ -389,7 +428,7 @@ $('#app').addEventListener('click',e=>{const t=e.target.closest('button,[data-v]
  if(t.dataset.row!==undefined)return clickRow(+t.dataset.row)});
 $('#app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&(e.target.dataset?.v!==undefined||e.target.dataset?.row!==undefined)){e.preventDefault();e.target.click()}if(e.key==='Enter'&&e.target.id==='code')joinGame(e.target.value)});
 $('#app').addEventListener('change',e=>{if(e.target.id==='name')saveName()});
-function resumeHost(){act(async()=>{const h=JSON.parse(localStorage.getItem(KEY+'-host'));await hostGame(h.code,h.store);openGame(h.code)})}
+function resumeHost(){act(async()=>{const h=JSON.parse(localStorage.getItem(KEY+'-host'));if(h.store['games/'+h.code]?.solo)localHost(h.code,h.store);else await hostGame(h.code,h.store);openGame(h.code)})}
 try{me=localStorage.getItem(KEY+'-id')||localStorage.getItem('douze-id');if(!me){me='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36)}localStorage.setItem(KEY+'-id',me)}catch(e){me='p'+Math.random().toString(36).slice(2,10)}
 
 /* ---------- mode démo (?demo=scène&n=joueurs) : parties d'exemple hors ligne ---------- */

@@ -6,6 +6,8 @@ Jeux de cartes multijoueur dans le navigateur. La page d'accueil (`index.html`) 
 - **[Cent-Quatre](cent-quatre/)** : inspiré du 6 qui prend. Tout le monde pose une carte en même temps ; la 6e carte d'une rangée fait ramasser les têtes de bœuf.
 - **[Dutch](dutch/)** (solo, contre 1 à 3 bots) : 4 cartes cachées à mémoriser, pouvoirs de la Dame et du Valet, défausse rapide, annonce « Dutch ». Tout se joue dans le navigateur, sans réseau.
 
+Douze et Cent-Quatre se jouent aussi **seul contre des bots** (bouton « Jouer seul contre des bots », hors ligne), et l'hôte d'une partie en ligne peut compléter la table avec des bots depuis le salon. Les bots sont joués par le navigateur de l'hôte.
+
 Les anciens liens de partie (`…/card-game/#ABCD`) sont redirigés vers `douze/`.
 
 # Douze
