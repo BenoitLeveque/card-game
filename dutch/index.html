@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dutch</title>
+<meta name="description" content="Jeu de cartes de mémoire contre des bots : le moins de points gagne.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE même famille que Douze et Cent-Quatre : une table du soir, ici en tête-à-tête avec des bots malicieux
+   IDEA un tapis bleu nuit et un vrai jeu de 52 cartes, avec les cartes cachées qu'on doit retenir
+   PICTURE adversaires en haut, pioche et défausse au centre, tes 4 cartes en grand
+   COLOUR tapis bleu nuit, cartes ivoire classiques, dos corail rayé comme les autres jeux, accent or
+   TYPE Fredoka pour les titres et chiffres, Nunito pour le texte
+   LAYOUT une colonne étroite, centrée */
+:root{--bg:#0f1a33;--felt:#1a2b52;--felt2:#22386a;--ink:#f3f6ff;--mute:#b9c4e2;--line:#33497e;--gold:#ffd35c;--red:#c0392b;--acc:#ff6b4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.45 Nunito,system-ui,sans-serif;background:radial-gradient(120% 80% at 50% 0%,var(--felt2),var(--bg) 70%) fixed;color:var(--ink);min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:12px 12px 28px;display:flex;flex-direction:column;gap:12px;min-height:100vh}
+h1{font-family:Fredoka,sans-serif;font-size:56px;line-height:1;margin:18px 0 4px;text-align:center}
+h2{font-family:Fredoka,sans-serif}
+a{color:var(--gold)}
+.sub{text-align:center;color:var(--mute);margin:0 0 10px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.topbar .logo{font-family:Fredoka,sans-serif;font-size:22px;font-weight:700;color:var(--ink);text-decoration:none;margin-right:auto}
+.topbar button{background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:12px;min-height:36px;padding:0 12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.card{--w:60px;width:var(--w);height:calc(var(--w) * 1.42);border-radius:8px;position:relative;flex:none;transition:transform .18s,box-shadow .18s;user-select:none;font-family:Fredoka,sans-serif}
+.card.up{background:#fffdf7;color:#1b1b1b;box-shadow:0 3px 0 rgba(0,0,0,.35);border:1px solid #d9d2bf}
+.card.up.red{color:var(--red)}
+.card.down{background:repeating-linear-gradient(45deg,var(--acc) 0 6px,#ff8c70 6px 12px);border:3px solid #ffe2d6;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.card .rk{position:absolute;top:4px;left:6px;font-weight:700;font-size:calc(var(--w) * .28);line-height:1}
+.card .st{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w) * .46)}
+.card .pt{position:absolute;bottom:3px;right:5px;font-size:calc(var(--w) * .17);opacity:.55;color:#1b1b1b;font-weight:600;font-family:Nunito,sans-serif}
+.card.empty{border:2px dashed var(--line);background:none}
+.card.click{cursor:pointer;box-shadow:0 0 0 3px var(--gold);animation:pulse 1.4s ease-in-out infinite}
+.card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px #fff}
+.card.flash{animation:fl 1.1s}
+@keyframes pulse{50%{box-shadow:0 0 0 5px var(--gold)}}
+@keyframes fl{0%,100%{box-shadow:0 0 0 0 transparent}25%,70%{box-shadow:0 0 0 6px var(--acc)}}
+@media (prefers-reduced-motion:reduce){.card.click{animation:none}.card{transition:none}}
+.opps{display:flex;flex-direction:column;gap:8px}
+.opp{background:rgba(8,14,30,.55);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.opp.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.opp .nm{font-size:14px;font-weight:800;min-width:84px}
+.opp .nm small{display:block;font-weight:400;color:var(--mute)}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.opp .card{--w:38px}
+.tag{background:var(--acc);color:#2a0d05;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px;font-weight:800}
+.center{display:flex;justify-content:center;gap:22px;align-items:flex-end;padding:8px 0}
+.slot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.center .card{--w:66px}
+.msg{text-align:center;min-height:2.8em;font-size:15px;line-height:1.35;padding:8px 12px;background:var(--felt);border:1.5px solid var(--line);border-radius:14px}
+.hand{background:rgba(8,14,30,.55);border:1.5px solid var(--line);border-radius:16px;padding:12px 10px}
+.hand .lbl{font-size:13px;color:var(--mute);margin-bottom:8px;display:flex;justify-content:space-between}
+.hand .row{justify-content:center;gap:10px}
+.hand .card{--w:70px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{background:var(--acc);color:#2a0d05;border:0;border-radius:12px;min-height:44px;padding:0 16px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.warn{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,.choice button:focus-visible,.topbar button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.panel{background:#fffdf7;color:#222;border-radius:16px;padding:16px}
+.panel h2{margin:0 0 10px;font-size:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid #eee;text-align:left}
+td.n,th.n{text-align:right}
+.best{font-weight:800;color:#1f7a4d}
+.choice{display:flex;gap:8px;justify-content:center;margin:8px 0 16px}
+.choice button{min-width:52px;min-height:44px;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.choice button.on{border-color:var(--gold);background:var(--gold);color:#2a1d00}
+details{background:rgba(8,14,30,.55);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45;color:var(--mute)}
+summary{font-weight:800;cursor:pointer;color:var(--ink);min-height:32px;display:flex;align-items:center}
+details ul{padding-left:18px;margin:8px 0}
+details b{color:var(--ink)}
+.center-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUITS=['♠','♥','♦','♣'];
+const RN={1:'A',11:'V',12:'D',13:'R'};
+const BOT_NAMES=['Léa','Max','Inès'];
+const isRed=c=>c.s==='♥'||c.s==='♦';
+const val=c=>c.r<=10?c.r:c.r===11?11:c.r===12?12:(isRed(c)?0:15);
+const label=c=>(RN[c.r]||String(c.r));
+const nameOf=c=>label(c)+c.s;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pause=async ms=>{await sleep(ms);while(G&&G.snapping)await sleep(150)};
+const $app=document.getElementById('app');
+let G=null, busy=false, cfg={bots:2};
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newDeck(){const d=[];let id=0;for(const s of SUITS)for(let r=1;r<=13;r++)d.push({r,s,id:id++});return shuffle(d)}
+const topCard=()=>G.discard[G.discard.length-1]||null;
+function drawCard(){
+  if(!G.deck.length){const t=G.discard.pop();G.deck=shuffle(G.discard);G.discard=t?[t]:[]}
+  return G.deck.pop()||null;
+}
+
+/* ---------- partie ---------- */
+function newGame(){
+  const players=[{name:'Toi',human:true,total:0}];
+  for(let b=0;b<cfg.bots;b++)players.push({name:BOT_NAMES[b],human:false,total:0});
+  G={gid:Math.random(),players,round:0,starter:0};
+  startRound();
+}
+function startRound(){
+  G.gid=Math.random();G.round++;
+  G.deck=newDeck();
+  for(const P of G.players){P.slots=[drawCard(),drawCard(),drawCard(),drawCard()];P.known={}}
+  G.players.forEach(P=>{if(!P.human){P.known[0]=P.slots[0];P.known[1]=P.slots[1]}});
+  G.discard=[drawCard()];
+  G.turn=G.starter;G.phase='initial';G.caller=null;G.finalLeft=0;G.turnCount=0;
+  G.drawn=null;G.drawnFrom=null;G.botDrawn=false;G.jSel=null;
+  G.reveal=new Set();G.flash=new Set();G.initialSeen=[];G.results=null;G.snapping=false;G.snapLock=false;G.power=null;G.powerLock=false;
+  G.msg='Touche 2 de tes cartes pour les mémoriser.';
+  busy=false;render();
+}
+function flash(keys){keys.forEach(k=>G.flash.add(k));const gid=G.gid;setTimeout(()=>{if(G.gid!==gid)return;keys.forEach(k=>G.flash.delete(k));render()},1150)}
+function forget(p,i){delete G.players[p].known[i]}
+function exchange(p,i,card){
+  const P=G.players[p];const old=P.slots[i];P.slots[i]=card;G.discard.push(old);
+  if(!P.human)P.known[i]=card;
+  flash([p+'-'+i]);return old;
+}
+function swapCards(p1,i1,p2,i2){
+  const A=G.players[p1],B=G.players[p2];[A.slots[i1],B.slots[i2]]=[B.slots[i2],A.slots[i1]];
+  forget(p1,i1);forget(p2,i2);flash([p1+'-'+i1,p2+'-'+i2]);
+}
+function possessive(p,i){return p===0?`ta carte n°${i+1}`:`la carte n°${i+1} de ${G.players[p].name}`}
+
+function endTurn(){
+  G.drawn=null;G.drawnFrom=null;G.botDrawn=false;G.jSel=null;
+  const s=botSnapAny();
+  if(s){G.msg=s;busy=true;render();const gid=G.gid;(async()=>{await pause(1700);if(G.gid!==gid)return;busy=false;nextTurn()})()}
+  else nextTurn();
+}
+function botSnapAny(){
+  const t=topCard();if(!t)return null;
+  const order=shuffle(G.players.map((_,p)=>p).filter(p=>!G.players[p].human));
+  for(const p of order){const P=G.players[p];
+    for(const k of Object.keys(P.known)){const i=+k,c=P.slots[i];
+      if(c&&P.known[i].id===c.id&&c.r===t.r&&Math.random()<.6){G.discard.push(c);P.slots[i]=null;forget(p,i);
+        return`${P.name} fait une défausse rapide : ${nameOf(c)} !`+botPower(p,c)}}}
+  return null;
+}
+function nextTurn(){
+  if(G.caller!==null){G.finalLeft--;if(G.finalLeft<=0){endRound();return}}
+  G.turn=(G.turn+1)%G.players.length;G.turnCount++;
+  beginTurn();
+}
+function beginTurn(){
+  if(G.players[G.turn].human){
+    busy=false;G.phase='start';
+    G.msg=(G.caller!==null?'<b>Dernier tour !</b> ':'')+'À toi : pioche, prends la défausse'+(canDutch()?', ou annonce Dutch.':'.');
+    render();
+  }else{G.phase='bot';busy=true;render();botTurn()}
+}
+const canDutch=()=>G.caller===null&&G.turnCount>=G.players.length;
+
+function endRound(){
+  G.phase='end';busy=false;
+  const scores=G.players.map(P=>P.slots.reduce((s,c)=>s+(c?val(c):0),0));
+  const min=Math.min(...scores);
+  G.results=G.players.map((P,p)=>{
+    let pen=0;
+    if(p===G.caller&&scores.some((s,q)=>q!==p&&s<=scores[p]))pen=10;
+    P.total+=scores[p]+pen;
+    return{name:P.name,score:scores[p],pen,total:P.total,best:scores[p]===min};
+  });
+  G.over=G.players.some(P=>P.total>=100);
+  const winners=G.results.filter(r=>r.best).map(r=>r.name).join(' et ');
+  G.msg=`Manche terminée — ${winners} ${winners.includes(' et ')?'ont':'a'} le moins de points.`;
+  render();
+}
+
+/* ---------- bots ---------- */
+function botInfo(P){
+  let worst=null;const unknown=[];
+  P.slots.forEach((c,i)=>{if(!c)return;const k=P.known[i];
+    if(k&&k.id===c.id){if(!worst||val(c)>worst.v)worst={i,v:val(c)}}else unknown.push(i)});
+  return{worst,unknown};
+}
+function estimate(P){return P.slots.reduce((s,c,i)=>s+(!c?0:(P.known[i]&&P.known[i].id===c.id?val(c):6.5)),0)}
+function botPower(p,card){
+  const P=G.players[p];if(p===G.caller)return'';const {worst,unknown}=botInfo(P);
+  if(card.r===12){if(!unknown.length)return'';const i=unknown[0];P.known[i]=P.slots[i];flash([p+'-'+i]);
+    return` Pouvoir de la Dame : ${P.name} regarde sa carte n°${i+1}.`}
+  if(card.r===11){
+    const mine=worst&&worst.v>=8?worst.i:(unknown.length&&Math.random()<.4?unknown[Math.floor(Math.random()*unknown.length)]:null);
+    const targets=[];G.players.forEach((Q,q)=>{if(q===p||q===G.caller)return;Q.slots.forEach((c,j)=>{if(c)targets.push([q,j])})});
+    if(mine===null||!targets.length)return'';const [q,j]=targets[Math.floor(Math.random()*targets.length)];
+    swapCards(p,mine,q,j);return` Pouvoir du Valet : ${P.name} échange sa carte n°${mine+1} avec ${possessive(q,j)} !`}
+  return'';
+}
+async function botTurn(){
+  const gid=G.gid,p=G.turn,P=G.players[p];const alive=()=>G.gid===gid;
+  G.msg=`${P.name} réfléchit…`;render();await pause(800);if(!alive())return;
+
+  // défausse rapide
+  const t=topCard();
+  if(t){for(const k of Object.keys(P.known)){const i=+k,c=P.slots[i];
+    if(c&&P.known[i].id===c.id&&c.r===t.r&&Math.random()<.85){
+      G.discard.push(c);P.slots[i]=null;forget(p,i);
+      G.msg=`${P.name} fait une défausse rapide : ${nameOf(c)} !`+botPower(p,c);render();await pause(1600);if(!alive())return;break}}}
+
+  // annonce Dutch
+  if(canDutch()){const est=estimate(P);
+    if(est<=5||(G.turnCount>=G.players.length*6&&est<=10)||(G.turnCount>=G.players.length*12&&est<=16)){
+      G.caller=p;G.finalLeft=G.players.length;
+      G.msg=`<b>${P.name} annonce « DUTCH » !</b> Chacun joue encore une fois.`;render();await pause(1500);if(!alive())return;
+      endTurn();return}}
+
+  let {worst,unknown}=botInfo(P);
+  const tp=topCard();
+  if(tp){const tv=val(tp);let target=null;
+    if(worst&&tv<worst.v-3)target=worst.i;
+    else if(tv<=2&&unknown.length)target=unknown[0];
+    if(target!==null){
+      G.discard.pop();G.msg=`${P.name} prend le ${nameOf(tp)} de la défausse…`;render();await pause(900);if(!alive())return;
+      const old=exchange(p,target,tp);
+      G.msg=`${P.name} le place en carte n°${target+1} et défausse ${nameOf(old)}.`+botPower(p,old);render();await pause(1700);if(!alive())return;
+      endTurn();return}}
+
+  const d=drawCard();if(!d){endRound();return}G.botDrawn=true;G.msg=`${P.name} pioche une carte…`;render();await pause(900);if(!alive())return;
+  G.botDrawn=false;const dv=val(d);
+  if(d.r===11||d.r===12){
+    G.discard.push(d);G.msg=`${P.name} défausse ${nameOf(d)}.`+botPower(p,d);
+  }else if(worst&&dv<worst.v){
+    const old=exchange(p,worst.i,d);G.msg=`${P.name} garde sa pioche (carte n°${worst.i+1}) et défausse ${nameOf(old)}.`+botPower(p,old);
+  }else if(dv<=4&&unknown.length){
+    const old=exchange(p,unknown[0],d);G.msg=`${P.name} garde sa pioche (carte n°${unknown[0]+1}) et défausse ${nameOf(old)}.`+botPower(p,old);
+  }else{G.discard.push(d);G.msg=`${P.name} défausse ${nameOf(d)}.`}
+  render();await pause(1900);if(!alive())return;
+  endTurn();
+}
+
+/* ---------- actions joueur ---------- */
+function startPower(card,then){
+  if(!card||(card.r!==11&&card.r!==12)||!G.players[0].slots.some(Boolean)||G.caller===0)return false;
+  G.power={kind:card.r===12?'q':'j1',then};G.powerLock=false;G.jSel=null;
+  G.msg+=card.r===12?' <b>Pouvoir de la Dame :</b> touche une de tes cartes pour la regarder.':' <b>Pouvoir du Valet :</b> choisis une de tes cartes, puis celle d\'un adversaire.';
+  return true;
+}
+function finishPower(){
+  const then=G.power.then;G.power=null;G.powerLock=false;G.jSel=null;
+  if(then==='end'){endTurn();return}
+  G.snapping=false;G.snapLock=false;
+  if(then==='start')G.msg='À toi : pioche, prends la défausse'+(canDutch()?', ou annonce Dutch.':'.');
+  render();
+}
+function powerSlot(p,i){
+  const P=G.power,gid=G.gid;
+  if(P.kind==='q'){if(p!==0)return;G.reveal.add('0-'+i);G.msg=`Ta carte n°${i+1}… retiens-la !`;G.powerLock=true;render();
+    setTimeout(()=>{if(G.gid!==gid)return;G.reveal.delete('0-'+i);finishPower()},2200);return}
+  if(p===0){G.jSel=i;P.kind='j2';G.msg='Maintenant, touche la carte d\'un adversaire à échanger.';render();return}
+  if(P.kind!=='j2'||p===G.caller)return;
+  swapCards(0,G.jSel,p,i);G.msg=`Échange fait avec ${possessive(p,i)}.`;G.powerLock=true;render();
+  setTimeout(()=>{if(G.gid!==gid)return;finishPower()},900);
+}
+function humanSnap(i){
+  const me=G.players[0],c=me.slots[i],t=topCard();if(!c)return;
+  const done=()=>{G.snapping=false;G.snapLock=false;render()};
+  if(t&&c.r===t.r){G.discard.push(c);me.slots[i]=null;G.msg=`Défausse rapide réussie : ${nameOf(c)} !`;
+    if(startPower(c,G.phase==='bot'?'bot':'start')){G.snapLock=false;render()}else done()}
+  else{G.reveal.add('0-'+i);const pc=drawCard();if(pc)me.slots.push(pc);G.snapLock=true;
+    G.msg=`Raté, c'était ${nameOf(c)} ! Tu prends une carte de pénalité.`;render();
+    const gid=G.gid;setTimeout(()=>{if(G.gid!==gid)return;G.reveal.delete('0-'+i);done()},1600)}
+}
+const canSnap=()=>G&&!G.snapping&&topCard()&&G.players[0].slots.some(Boolean)&&((G.phase==='start'&&G.turn===0)||G.phase==='bot');
+function onSlot(p,i){
+  switch(G.phase){
+    case 'initial':
+      if(p!==0||G.initialSeen.includes(i)||G.initialSeen.length>=2)return;
+      G.initialSeen.push(i);G.reveal.add('0-'+i);
+      G.msg=G.initialSeen.length<2?'Encore une.':'Mémorise-les bien, puis valide.';break;
+    case 'drawn':{
+      if(p!==0)return;const old=exchange(0,i,G.drawn);G.drawn=null;G.phase='exchanged';
+      G.msg=`Tu places ta carte et défausses ${nameOf(old)}.`;
+      if(startPower(old,'end')){G.phase='power';render();return}
+      render();busy=true;setTimeout(()=>{busy=false;endTurn()},700);return}
+    default:return;
+  }
+  render();
+}
+function act(a){
+  const me=G?G.players[0]:null;
+  switch(a){
+    case 'bots1':case 'bots2':case 'bots3':cfg.bots=+a.slice(4);render();break;
+    case 'play':newGame();break;
+    case 'menu':G=null;busy=false;render();break;
+    case 'memo':G.reveal.clear();beginTurn();break;
+    case 'deck':
+      if(G.phase!=='start')return;const dc=drawCard();if(!dc){G.msg='Plus aucune carte à piocher.';endRound();return}G.drawn=dc;G.drawnFrom='deck';G.phase='drawn';
+      G.msg=me.slots.some(Boolean)?'Touche une de tes cartes pour l\'échanger, ou défausse la pioche.':'Tu n\'as plus de cartes : défausse la pioche.';
+      if(G.drawn.r===12)G.msg+=' (Dame : regarder une de tes cartes)';
+      if(G.drawn.r===11)G.msg+=' (Valet : échanger une carte avec un adversaire)';
+      render();break;
+    case 'discard':
+      if(G.phase!=='start'||!topCard()||!me.slots.some(Boolean))return;
+      G.drawn=G.discard.pop();G.drawnFrom='discard';G.phase='drawn';
+      G.msg='Touche la carte de ton jeu à remplacer.';render();break;
+    case 'throw':{
+      if(G.phase!=='drawn'||G.drawnFrom!=='deck')return;const d=G.drawn;G.discard.push(d);G.drawn=null;
+      G.msg=`Tu défausses ${nameOf(d)}.`;
+      if(startPower(d,'end')){G.phase='power';render()}else endTurn();
+      break}
+    case 'skip':if(G.power&&!G.powerLock)finishPower();break;
+    case 'snap':if(!canSnap())return;G.snapping=true;G.prevMsg=G.msg;
+      G.msg=`Touche ta carte de même valeur que ${nameOf(topCard())}. Erreur = +1 carte.`;render();break;
+    case 'cancel':if(!G.snapping||G.snapLock)return;G.snapping=false;G.msg=G.prevMsg;render();break;
+    case 'dutch':if(G.phase!=='start'||!canDutch())return;
+      G.caller=0;G.finalLeft=G.players.length;G.msg='<b>Tu annonces « DUTCH » !</b>';render();busy=true;setTimeout(()=>{busy=false;endTurn()},900);break;
+    case 'next':G.starter=(G.starter+1)%G.players.length;startRound();break;
+    case 'again':newGame();break;
+  }
+}
+$app.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act;
+  if(G&&G.power){
+    if(G.powerLock)return;
+    if(a==='slot'){powerSlot(+el.dataset.p,+el.dataset.i);return}
+    if(['skip','menu'].includes(a))act(a);return}
+  if(a==='slot'){
+    if(G&&G.snapping){if(!G.snapLock&&+el.dataset.p===0)humanSnap(+el.dataset.i);return}
+    if(busy)return;onSlot(+el.dataset.p,+el.dataset.i);return}
+  if(G&&G.snapping&&!['menu','cancel'].includes(a))return;
+  if(busy&&!['menu','snap','cancel'].includes(a))return;
+  act(a);
+});
+
+/* ---------- rendu ---------- */
+function cardHTML(c,o={}){
+  if(!c)return'<div class="card empty"></div>';
+  const data=o.p!=null?`data-act="slot" data-p="${o.p}" data-i="${o.i}"`:(o.act?`data-act="${o.act}"`:'');
+  const cls=['card',o.up?'up':'down',o.up&&isRed(c)?'red':'',o.click?'click':'',o.sel?'sel':'',o.flash?'flash':''].join(' ');
+  if(!o.up)return`<div class="${cls}" ${data}></div>`;
+  return`<div class="${cls}" ${data}><span class="rk">${label(c)}</span><span class="st">${c.s}</span><span class="pt">${val(c)} pt</span></div>`;
+}
+function slotClickable(p,i){
+  if(G.power){if(G.powerLock)return false;return G.power.kind==='j2'?p!==G.caller:p===0}
+  if(G.snapping)return p===0&&!G.snapLock;
+  if(busy)return false;const ph=G.phase;
+  if(ph==='initial')return p===0&&!G.initialSeen.includes(i)&&G.initialSeen.length<2;
+  if(G.turn!==0)return false;
+  if(ph==='drawn')return p===0;
+  return false;
+}
+function slotsHTML(p){
+  return G.players[p].slots.map((c,i)=>{const k=p+'-'+i;
+    return cardHTML(c,{p,i,up:G.phase==='end'||G.reveal.has(k),click:c&&slotClickable(p,i),sel:p===0&&G.power&&G.power.kind==='j2'&&G.jSel===i,flash:G.flash.has(k)})}).join('');
+}
+function renderSetup(){
+  $app.innerHTML=`
+  <a href="../" style="font-size:14px">← Tous les jeux</a>
+  <h1>Dutch</h1>
+  <p class="sub">Contre des bots. Le moins de points gagne : mémoire et coups bas.</p>
+  <div class="center-col"><div style="font-size:14px;color:var(--mute)">Nombre d'adversaires</div>
+  <div class="choice">${[1,2,3].map(n=>`<button data-act="bots${n}" class="${cfg.bots===n?'on':''}">${n}</button>`).join('')}</div>
+  <button class="btn" data-act="play">Jouer</button></div>
+  <details open><summary>Règles</summary>
+  <ul>
+   <li>Chacun reçoit <b>4 cartes face cachée</b> et en regarde <b>2</b> au début.</li>
+   <li>Valeurs : As = 1, 2 à 10 = leur valeur, <b>Valet = 11</b>, <b>Dame = 12</b>, <b>Roi noir = 15</b>, <b>Roi rouge = 0</b>.</li>
+   <li>À ton tour : pioche une carte et échange-la avec une des tiennes (l'ancienne part à la défausse), ou défausse-la. Tu peux aussi prendre la carte du dessus de la défausse, mais tu dois alors l'échanger.</li>
+   <li><b>Dame</b> qui part à la défausse (pioche, échange ou défausse rapide) : regarde une de tes cartes.</li>
+   <li><b>Valet</b> qui part à la défausse : échange à l'aveugle une de tes cartes avec celle d'un adversaire.</li>
+   <li>Une carte reprise de la défausse a déjà servi : elle ne redéclenche pas son pouvoir.</li>
+   <li><b>Défausse rapide</b> : à tout moment, même pendant le tour des autres, si tu sais qu'une de tes cartes a la même valeur que le dessus de la défausse, jette-la. Si tu te trompes : +1 carte de pénalité.</li>
+   <li>Quand tu penses avoir le moins de points, annonce <b>« Dutch »</b> (à partir du 2e tour) : les autres jouent une dernière fois, puis on révèle. Les cartes de celui qui a annoncé ne peuvent plus être échangées.</li>
+   <li>Si celui qui a annoncé n'a pas strictement le moins de points : <b>+10 de pénalité</b>. La partie s'arrête quand quelqu'un atteint 100 points.</li>
+  </ul></details>`;
+}
+function render(){
+  if(!G){renderSetup();return}
+  const me=G.players[0],myTurn=G.turn===0&&G.phase!=='initial'&&G.phase!=='end';
+  const opps=G.players.slice(1).map((P,k)=>{const p=k+1;
+    return`<div class="opp ${G.turn===p&&G.phase!=='end'&&G.phase!=='initial'?'turn':''}">
+      <div class="nm">${P.name}${G.caller===p?'<span class="tag">DUTCH</span>':''}<small>${P.total} pts au total</small></div>
+      <div class="row">${slotsHTML(p)}</div></div>`}).join('');
+  const t=topCard();
+  const deckClick=myTurn&&G.phase==='start'&&!busy&&!G.snapping;
+  const discClick=deckClick&&t&&me.slots.some(Boolean);
+  let drawnHTML='';
+  if(G.drawn&&G.turn===0)drawnHTML=`<div class="slot">${cardHTML(G.drawn,{up:true})}<span>${G.drawnFrom==='deck'?'Ta pioche':'De la défausse'}</span></div>`;
+  else if(G.botDrawn)drawnHTML=`<div class="slot">${cardHTML({},{up:false})}<span>Pioche de ${G.players[G.turn].name}</span></div>`;
+  let actions='';
+  if(G.power)actions=G.powerLock?'':`<button class="btn ghost" data-act="skip">Passer le pouvoir</button>`;
+  else if(G.snapping)actions=G.snapLock?'':`<button class="btn ghost" data-act="cancel">Annuler</button>`;
+  else if(G.phase==='bot')actions=`<button class="btn warn" data-act="snap" ${canSnap()?'':'disabled'}>Défausse rapide !</button>`;
+  else if(G.phase==='initial'&&G.initialSeen.length===2)actions=`<button class="btn" data-act="memo">C'est mémorisé ✓</button>`;
+  else if(myTurn&&!busy){
+    if(G.phase==='start')actions=`
+      <button class="btn" data-act="deck">Piocher</button>
+      <button class="btn ghost" data-act="discard" ${discClick?'':'disabled'}>Prendre la défausse</button>
+      <button class="btn ghost" data-act="snap" ${canSnap()?'':'disabled'}>Défausse rapide</button>
+      <button class="btn warn" data-act="dutch" ${canDutch()?'':'disabled'}>Dutch !</button>`;
+    else if(G.phase==='drawn'&&G.drawnFrom==='deck'){
+      const lab=G.drawn.r===12?'Défausser (pouvoir Dame)':G.drawn.r===11?'Défausser (pouvoir Valet)':'Défausser';
+      actions=`<button class="btn" data-act="throw">${lab}</button>`;}
+  }
+  let results='';
+  if(G.phase==='end'){
+    const winTotal=Math.min(...G.players.map(P=>P.total));
+    results=`<div class="panel"><h2>${G.over?'Fin de partie !':'Manche '+G.round}</h2>
+     <table><tr><th>Joueur</th><th class="n">Manche</th><th class="n">Total</th></tr>
+     ${G.results.map(r=>`<tr><td class="${r.best?'best':''}">${r.name}</td><td class="n ${r.best?'best':''}">${r.score}${r.pen?` <small>(+${r.pen} pénalité)</small>`:''}</td><td class="n">${r.total}</td></tr>`).join('')}
+     </table>
+     ${G.over?`<p><b>${G.players.filter(P=>P.total===winTotal).map(P=>P.name).join(' et ')} gagne${G.players.filter(P=>P.total===winTotal).length>1?'nt':''} la partie</b> avec ${winTotal} points.</p>`:''}
+     <div class="actions" style="margin-top:12px">${G.over?'<button class="btn" data-act="again">Nouvelle partie</button>':'<button class="btn" data-act="next">Manche suivante</button>'}</div></div>`;
+  }
+  $app.innerHTML=`
+   <div class="topbar"><a class="logo" href="../">Dutch</a><span>Manche ${G.round} · pioche : ${G.deck.length}</span><button data-act="menu">Menu</button></div>
+   <div class="opps">${opps}</div>
+   <div class="center">
+     <div class="slot">${cardHTML({},{up:false,click:deckClick,act:'deck'})}<span>Pioche</span></div>
+     <div class="slot">${t?cardHTML(t,{up:true,click:discClick,act:'discard'}):'<div class="card empty"></div>'}<span>Défausse</span></div>
+     ${drawnHTML}
+   </div>
+   <div class="msg">${G.msg||''}</div>
+   <div class="hand"><div class="lbl"><span>Ton jeu${G.caller===0?' <span class="tag">DUTCH</span>':''}</span><span>${me.total} pts au total</span></div>
+     <div class="row">${slotsHTML(0)}</div></div>
+   <div class="actions">${actions}</div>
+   ${results}`;
+}
+render();
+</script>
+</body>
+</html>

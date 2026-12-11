@@ -31,6 +31,11 @@ h1{font-size:clamp(36px,7vw,60px)}
 .game:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .game.douze{background:radial-gradient(120% 90% at 50% 0%,#4a2a58,#2a1533 75%)}
 .game.cq{background:radial-gradient(120% 90% at 50% 0%,#1f4a3c,#0f2a22 75%)}
+.game.dutch{background:radial-gradient(120% 90% at 50% 0%,#22386a,#0f1a33 75%)}
+.mode{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid rgba(255,255,255,.3);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.pc{background:#fffdf7;color:#1b1b1b;text-shadow:none;font-size:24px;align-content:center;line-height:1.1;text-align:center}
+.pc.r{color:#c0392b}
+.pc.b{background:repeating-linear-gradient(45deg,#ff6b4a 0 6px,#ff8c70 6px 12px);box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 0 0 3px #ffe2d6}
 .fan{position:relative;height:150px;margin-bottom:8px}
 .card{position:absolute;left:50%;bottom:0;width:72px;aspect-ratio:5/7;border-radius:9px;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:30px;color:#fff;
  box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 0 0 3px rgba(255,255,255,.85);transform-origin:50% 130%;text-shadow:0 2px 0 rgba(0,0,0,.25)}
@@ -44,7 +49,7 @@ h1{font-size:clamp(36px,7vw,60px)}
 <body>
 <main class="wrap">
  <h1>Jeux de cartes</h1>
- <p class="lead">Choisis un jeu, crée une table et envoie le lien à tes amis. Chacun joue sur son téléphone, sans rien installer.</p>
+ <p class="lead">Choisis un jeu. À plusieurs : crée une table et envoie le lien à tes amis, chacun joue sur son téléphone. En solo : joue tout de suite contre l’ordinateur. Rien à installer.</p>
  <div class="games">
   <a class="game douze" href="douze/">
    <div class="fan" aria-hidden="true">
@@ -54,6 +59,7 @@ h1{font-size:clamp(36px,7vw,60px)}
     <div class="card" style="background:#f2c531;color:#4a3300;text-shadow:none;transform:translateX(-50%) rotate(12deg)">7</div>
     <div class="card" style="background:#e5403a;transform:translateX(-50%) rotate(24deg)">12</div>
    </div>
+   <span class="mode">À plusieurs</span>
    <h2>Douze</h2>
    <p>Douze cartes cachées en grille, des colonnes à faire disparaître et un dernier tour qui peut tout renverser. Le plus petit score gagne.</p>
    <span class="go">Jouer à Douze</span>
@@ -67,10 +73,25 @@ h1{font-size:clamp(36px,7vw,60px)}
     <div class="card" style="background:#f2c531;color:#4a3300;text-shadow:none;transform:translateX(-50%) rotate(12deg)">40</div>
     <div class="card" style="background:#e5403a;transform:translateX(-50%) rotate(24deg)">88</div>
    </div>
+   <span class="mode">À plusieurs</span>
    <h2>Cent-Quatre</h2>
    <p>Tout le monde pose une carte en même temps. Celui qui place la sixième d’une rangée la ramasse, avec ses têtes de bœuf. Le moins de têtes gagne.</p>
    <span class="go">Jouer à Cent-Quatre</span>
    <span class="meta">2 à 10 joueurs · tous en même temps</span>
+  </a>
+  <a class="game dutch" href="dutch/">
+   <div class="fan" aria-hidden="true">
+    <div class="card pc b" style="transform:translateX(-50%) rotate(-24deg)"></div>
+    <div class="card pc b" style="transform:translateX(-50%) rotate(-12deg)"></div>
+    <div class="card pc r" style="transform:translateX(-50%)">R<br>♥</div>
+    <div class="card pc" style="transform:translateX(-50%) rotate(12deg)">D<br>♠</div>
+    <div class="card pc r" style="transform:translateX(-50%) rotate(24deg)">V<br>♦</div>
+   </div>
+   <span class="mode">Solo</span>
+   <h2>Dutch</h2>
+   <p>Quatre cartes cachées dont tu n’en connais que deux. Retiens-les, échange, défausse vite, et annonce « Dutch » quand tu penses avoir le moins de points.</p>
+   <span class="go">Jouer à Dutch</span>
+   <span class="meta">Toi contre 1 à 3 bots · jeu de 52 cartes</span>
   </a>
  </div>
 </main>

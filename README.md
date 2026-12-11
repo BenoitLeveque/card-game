@@ -4,6 +4,7 @@ Jeux de cartes multijoueur dans le navigateur. La page d'accueil (`index.html`) 
 
 - **[Douze](douze/)** : 12 cartes cachées en grille 3×4, des colonnes identiques qui disparaissent, et un dernier tour décisif.
 - **[Cent-Quatre](cent-quatre/)** : inspiré du 6 qui prend. Tout le monde pose une carte en même temps ; la 6e carte d'une rangée fait ramasser les têtes de bœuf.
+- **[Dutch](dutch/)** (solo, contre 1 à 3 bots) : 4 cartes cachées à mémoriser, pouvoirs de la Dame et du Valet, défausse rapide, annonce « Dutch ». Tout se joue dans le navigateur, sans réseau.
 
 Les anciens liens de partie (`…/card-game/#ABCD`) sont redirigés vers `douze/`.
 
