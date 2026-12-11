@@ -18,7 +18,7 @@ Scanne le QR code avec **Expo Go** (iPhone : appareil photo ; Android : appli Ex
 
 ## Structure
 
-- `src/game/rules.ts` — règles et actions, sans React ni réseau. Chaque action renvoie la liste d'opérations à écrire (même modèle de données que `index.html`).
+- `src/game/rules.ts` — règles et actions, sans React ni réseau. Chaque action renvoie la liste d'opérations à écrire (même modèle de données que `douze/index.html`).
 - `src/net/session.ts` — héberger / rejoindre une partie via le relais MQTT public (`broker.emqx.io`), accusés de réception, reprise de la partie hébergée (AsyncStorage).
 - `src/screens/` — accueil, et écran de partie (salon, manche en cours, fin de manche, fin de partie).
 - `src/ui/` — cartes, boutons, couleurs.

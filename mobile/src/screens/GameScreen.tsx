@@ -8,7 +8,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { C, F } from '../ui/theme';
 
-export const WEB_URL = 'https://benoitleveque.github.io/card-game/';
+export const WEB_URL = 'https://benoitleveque.github.io/card-game/douze/';
 
 type Props = { session: Session; state: SessionState; me: string; myName: string; onLeave: () => void; toast: (m: string) => void };
 

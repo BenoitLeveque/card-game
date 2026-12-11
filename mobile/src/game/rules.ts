@@ -1,7 +1,7 @@
 /**
  * Règles et actions du jeu, sans dépendance à React ni au réseau.
  *
- * Le modèle de données est IDENTIQUE à la version web (index.html) :
+ * Le modèle de données est IDENTIQUE à la version web (douze/index.html) :
  *   games/<CODE>                  → document de la partie (Game)
  *   games/<CODE>/players/<id>     → un document par joueur (Player)
  * Chaque action renvoie une liste d'opérations à appliquer dans l'ordre

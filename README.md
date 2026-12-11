@@ -1,6 +1,13 @@
-# Douze
+# Jeux de cartes entre amis
 
-Jeu de cartes multijoueur dans le navigateur, inspiré des jeux « à la plus petite main » : 12 cartes cachées en grille 3×4, des colonnes identiques qui disparaissent, et un dernier tour décisif.
+Jeux de cartes multijoueur dans le navigateur. La page d'accueil (`index.html`) est un menu qui mène à chaque jeu :
+
+- **[Douze](douze/)** : 12 cartes cachées en grille 3×4, des colonnes identiques qui disparaissent, et un dernier tour décisif.
+- **[Cent-Quatre](cent-quatre/)** : inspiré du 6 qui prend. Tout le monde pose une carte en même temps ; la 6e carte d'une rangée fait ramasser les têtes de bœuf.
+
+Les anciens liens de partie (`…/card-game/#ABCD`) sont redirigés vers `douze/`.
+
+# Douze
 
 ## Jouer
 
@@ -25,8 +32,25 @@ Jeu de cartes multijoueur dans le navigateur, inspiré des jeux « à la plus pe
 
 ## Playground
 
-`playground.html` affiche le jeu dans plusieurs tailles d'écran côte à côte, sur des parties d'exemple hors ligne (`index.html?demo=<scène>&n=<joueurs>`). Scènes : `accueil`, `salon`, `reveal`, `tour`, `pioche`, `defausse`, `retourne`, `autre`, `dernier`, `fin-manche`, `fin-partie`.
+`douze/playground.html` affiche le jeu dans plusieurs tailles d'écran côte à côte, sur des parties d'exemple hors ligne (`douze/index.html?demo=<scène>&n=<joueurs>`). Scènes : `accueil`, `salon`, `reveal`, `tour`, `pioche`, `defausse`, `retourne`, `autre`, `dernier`, `fin-manche`, `fin-partie`.
 
 ## Application mobile
 
 Le dossier [`mobile/`](mobile/) contient une version React Native (Expo) compatible avec le site : mêmes parties, même code à 4 lettres.
+
+# Cent-Quatre
+
+Même fonctionnement technique que Douze (un seul fichier `cent-quatre/index.html`, relais MQTT, l'hôte garde l'état), sur des sujets MQTT séparés.
+
+## Règles
+
+- 104 cartes. Têtes de bœuf : 1 par défaut, 2 pour les multiples de 5, 3 pour les multiples de 10, 5 pour les doubles (11, 22…), 7 pour le 55.
+- 10 cartes par joueur, 4 rangées qui démarrent avec une carte.
+- Chaque tour, tous les joueurs choisissent une carte en secret ; on les révèle et on les pose de la plus petite à la plus grande, sur la rangée dont la dernière carte est la plus proche en dessous.
+- 6e carte d'une rangée : le joueur ramasse les 5 cartes et sa carte démarre la rangée.
+- Carte plus petite que toutes les rangées : le joueur choisit la rangée à ramasser (choix automatique de la moins chère après 30 s).
+- Après 10 tours on compte les têtes ; la partie s'arrête dès qu'un joueur atteint 66, le plus petit total gagne. 2 à 10 joueurs.
+
+## Démo hors ligne
+
+`cent-quatre/index.html?demo=<scène>&n=<joueurs>` : `accueil`, `salon`, `choix`, `attente`, `resolution`, `rangee`, `fin-manche`, `fin-partie`.
