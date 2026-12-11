@@ -4,6 +4,7 @@ Jeux de cartes multijoueur dans le navigateur. La page d'accueil (`index.html`) 
 
 - **[Douze](douze/)** : 12 cartes cachées en grille 3×4, des colonnes identiques qui disparaissent, et un dernier tour décisif.
 - **[Cent-Quatre](cent-quatre/)** : inspiré du 6 qui prend. Tout le monde pose une carte en même temps ; la 6e carte d'une rangée fait ramasser les têtes de bœuf.
+- **[Stop ou Sept](stop-ou-sept/)** : inspiré de Flip 7. Pioche ou arrête-toi ; un numéro en double et tu perds la manche, sept numéros différents rapportent +15. Actions Gel, Trois cartes et Deuxième chance. Partie à 200 points.
 - **[Dutch](dutch/)** (solo, contre 1 à 3 bots) : 4 cartes cachées à mémoriser, pouvoirs de la Dame et du Valet, défausse rapide, annonce « Dutch ». Tout se joue dans le navigateur, sans réseau.
 
 Douze et Cent-Quatre se jouent aussi **seul contre des bots** (bouton « Jouer seul contre des bots », hors ligne), et l'hôte d'une partie en ligne peut compléter la table avec des bots depuis le salon. Les bots sont joués par le navigateur de l'hôte.
@@ -57,3 +58,9 @@ Même fonctionnement technique que Douze (un seul fichier `cent-quatre/index.htm
 ## Démo hors ligne
 
 `cent-quatre/index.html?demo=<scène>&n=<joueurs>` : `accueil`, `salon`, `choix`, `attente`, `resolution`, `rangee`, `fin-manche`, `fin-partie`.
+
+# Stop ou Sept
+
+Même fonctionnement technique que les autres jeux en ligne (un seul fichier `stop-ou-sept/index.html`, relais MQTT, l'hôte garde l'état). Ici, toute la logique tourne chez l'hôte : les joueurs envoient seulement une intention (`hit`, `stay`, ou la cible d'une action) dans leur document joueur, et l'hôte l'applique.
+
+Paquet de 94 cartes : numéros 0 à 12 (n exemplaires du n, un seul 0), bonus +2/+4/+6/+8/+10 et ×2, et 3 exemplaires de chaque action (Gel, Trois cartes, Deuxième chance).
